@@ -1,0 +1,296 @@
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+
+FRAMEWORK = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(FRAMEWORK / "src"))
+
+
+@pytest.fixture
+def installation(tmp_path):
+    distribution = tmp_path / "shared checkout" / "dot-agents"
+    framework = distribution / "framework/src"
+    framework.mkdir(parents=True)
+    for source in (FRAMEWORK / "src").glob("*.py"):
+        shutil.copyfile(source, framework / source.name)
+    (distribution / "modules").mkdir()
+    project = tmp_path / "target project"
+    (project / ".agents").mkdir(parents=True)
+    (project / ".agents" / "ergo").symlink_to(distribution.parent, target_is_directory=True)
+    return distribution, project
+
+
+def add_module(distribution, name, content):
+    module = distribution / "modules" / name
+    module.mkdir()
+    (module / "entrypoint.md").write_text(content, encoding="utf-8")
+    (module / "module.yaml").write_text("dependencies: []\n", encoding="utf-8")
+    return module
+
+
+def run_hook(project, config):
+    config_path = project / ".agents" / "modules.yaml"
+    config_path.write_text(config, encoding="utf-8")
+    return subprocess.run(
+        [sys.executable, str(project / ".agents/ergo/dot-agents/framework/src/session_start.py"),
+         "--config", str(config_path)],
+        cwd=project.parent,
+        capture_output=True, text=True,
+    )
+
+
+def test_selected_entrypoints_load_through_symlink_without_executing_modules(installation):
+    distribution, project = installation
+    base_text = "# Основа\n\nПрочитай docs/rules.md.\n"
+    process_text = "# Процесс\n\nЗапусти scripts/context.py со стартовым промптом.\n"
+    base = add_module(distribution, "base", base_text)
+    process = add_module(distribution, "process", process_text)
+    (process / "module.yaml").write_text("dependencies: [base]\n", encoding="utf-8")
+    (process / "scripts").mkdir()
+    (process / "scripts/context.py").write_text("raise RuntimeError('must not run')\n")
+    add_module(distribution, "unused", "UNSELECTED_CONTEXT")
+
+    result = run_hook(project, "modules: [ergo/dot-agents/modules/process, ergo/dot-agents/modules/base]\n")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+    assert base_text in result.stdout
+    assert process_text in result.stdout
+    assert str(base / "entrypoint.md") in result.stdout
+    assert str(process / "entrypoint.md") in result.stdout
+    assert result.stdout.index(process_text) < result.stdout.index(base_text)
+    assert "UNSELECTED_CONTEXT" not in result.stdout
+    assert "dependencies:" not in result.stdout
+
+
+@pytest.mark.parametrize("broken", ["missing", "empty", "directory", "invalid-utf8"])
+def test_later_entrypoint_failure_leaves_stdout_empty(installation, broken):
+    distribution, project = installation
+    add_module(distribution, "good", "MUST_NOT_LEAK")
+    bad = add_module(distribution, "broken", "temporary") / "entrypoint.md"
+    if broken == "missing":
+        bad.unlink()
+    elif broken == "empty":
+        bad.write_text(" \n")
+    elif broken == "directory":
+        bad.unlink()
+        bad.mkdir()
+    else:
+        bad.write_bytes(b"\xff")
+
+    result = run_hook(project, "modules: [ergo/dot-agents/modules/good, ergo/dot-agents/modules/broken]\n")
+
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert "broken" in result.stderr
+    assert str(bad) in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize("config", [
+    "", "{}", "[]", "modules: [", "modules: null", "modules: base",
+    'modules: [" "]', "modules: [false]",
+    "modules: [base, base]", "modules: []\nsettings: {}",
+])
+def test_invalid_configuration_produces_no_context(installation, config):
+    _, project = installation
+    result = run_hook(project, config)
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert "modules.yaml" in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_empty_selection_has_no_implicit_context(installation):
+    distribution, project = installation
+    add_module(distribution, "unused", "UNSELECTED_CONTEXT")
+    result = run_hook(project, "modules: []")
+    assert result.returncode == 0
+    assert result.stdout == result.stderr == ""
+
+
+def test_loader_does_not_resolve_dependencies_or_read_manifests(installation):
+    distribution, project = installation
+    module = add_module(distribution, "selected", "SELECTED_CONTEXT")
+    (module / "module.yaml").write_text("dependencies: [absent]\n", encoding="utf-8")
+    result = run_hook(project, "modules: [ergo/dot-agents/modules/selected]")
+    assert result.returncode == 0, result.stderr
+    assert "SELECTED_CONTEXT" in result.stdout
+    assert "absent" not in result.stdout
+
+
+def test_large_entrypoint_is_returned_completely(installation):
+    distribution, project = installation
+    content = "# Большой контекст\n" + "Правило.\n" * 10000 + "END_OF_CONTEXT\n"
+    add_module(distribution, "large", content)
+    result = run_hook(project, "modules: [ergo/dot-agents/modules/large]")
+    assert result.returncode == 0, result.stderr
+    assert content in result.stdout
+
+
+@pytest.mark.parametrize("path_kind", ["absolute", "relative", "symlink"])
+def test_module_outside_project_and_framework_is_loaded(installation, tmp_path, path_kind):
+    _, project = installation
+    external = tmp_path / "external modules" / "example"
+    external.mkdir(parents=True)
+    entrypoint = external / "entrypoint.md"
+    entrypoint.write_text("EXTERNAL_CONTEXT\n", encoding="utf-8")
+    if path_kind == "absolute":
+        module_path = str(external)
+    elif path_kind == "relative":
+        module_path = os.path.relpath(external, project / ".agents")
+    else:
+        alias = project / ".agents" / "external-link"
+        alias.symlink_to(external, target_is_directory=True)
+        module_path = alias.name
+
+    result = run_hook(project, json.dumps({"modules": [module_path]}))
+
+    assert result.returncode == 0, result.stderr
+    assert "EXTERNAL_CONTEXT" in result.stdout
+    assert str(entrypoint) in result.stdout
+
+
+def test_aliases_of_same_module_are_rejected_without_partial_context(installation):
+    distribution, project = installation
+    module = add_module(distribution, "base", "MUST_NOT_LEAK")
+    (project / ".agents" / "alias").symlink_to(module, target_is_directory=True)
+
+    result = run_hook(project, json.dumps({"modules": [str(module), "alias"]}))
+
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert "modules.yaml" in result.stderr
+
+
+@pytest.mark.parametrize("path_kind", ["absolute", "relative", "symlink"])
+def test_context_root_is_announced_without_rewriting_materials(installation, path_kind):
+    distribution, project = installation
+    kb = distribution.parent / "kb"
+    kb.mkdir()
+    article = kb / "article.adoc"
+    article.write_text("NESTED_CONTENT_NOT_LOADED", encoding="utf-8")
+    content = "Прочитай ergo-kb:article.adoc.\n"
+    module = add_module(distribution, "core", content)
+    if path_kind == "absolute":
+        root_path = str(kb)
+    elif path_kind == "relative":
+        root_path = "ergo/kb"
+    else:
+        (project / ".agents" / "kb-link").symlink_to(kb, target_is_directory=True)
+        root_path = "kb-link"
+
+    result = run_hook(project, json.dumps({
+        "modules": [str(module)], "context_roots": {"ergo-kb": root_path},
+    }))
+
+    assert result.returncode == 0, result.stderr
+    assert f"Корень ergo-kb: {kb.resolve()}" in result.stdout
+    assert content in result.stdout
+    assert "NESTED_CONTENT_NOT_LOADED" not in result.stdout
+    assert (module / "entrypoint.md").read_text() == content
+
+
+@pytest.mark.parametrize("roots", [
+    None, [], {"Bad": "."}, {"ergo-kb": ""}, {"ergo-kb": False},
+    {"ergo-kb": "missing"}, {"ergo-kb": "modules.yaml"},
+])
+def test_invalid_context_roots_fail_without_partial_output(installation, roots):
+    distribution, project = installation
+    module = add_module(distribution, "core", "MUST_NOT_LEAK")
+    result = run_hook(project, json.dumps({
+        "modules": [str(module)], "context_roots": roots,
+    }))
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert "modules.yaml" in result.stderr
+
+
+def test_context_roots_are_relative_to_resolved_configuration(installation):
+    distribution, project = installation
+    module = add_module(distribution, "core", "CONTEXT")
+    config = distribution.parent / "modules.yaml"
+    config.write_text(json.dumps({
+        "modules": [str(module)], "context_roots": {"shared": "."},
+    }), encoding="utf-8")
+    alias = project / ".agents" / "modules.yaml"
+    alias.symlink_to(config)
+
+    result = subprocess.run(
+        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--config", str(alias)],
+        cwd=project.parent, capture_output=True, text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert f"Корень shared: {distribution.parent.resolve()}" in result.stdout
+
+
+
+def test_configuration_is_read_once(installation, monkeypatch):
+    import project_configuration
+    from session_start import load_context
+
+    distribution, project = installation
+    module = add_module(distribution, "core", "CONTEXT")
+    config = project / ".agents/modules.yaml"
+    config.write_text(json.dumps({
+        "modules": [str(module)], "context_roots": {"shared": "."},
+    }), encoding="utf-8")
+    original_read_text = project_configuration.read_text
+    reads = []
+
+    def record_read(path):
+        reads.append(path)
+        return original_read_text(path)
+
+    monkeypatch.setattr(project_configuration, "read_text", record_read)
+    context = load_context(config)
+
+    assert reads == [config.resolve()]
+    assert "CONTEXT" in context
+    assert f"Корень shared: {config.parent.resolve()}" in context
+
+
+@pytest.mark.parametrize("roots_config", [{}, {"context_roots": {}}])
+def test_missing_root_instruction_is_present_without_configured_roots(installation, roots_config):
+    distribution, project = installation
+    content = "Прочитай ergo-kb:production-code/ergo-code-imperatives.adoc."
+    module = add_module(distribution, "core", content)
+
+    result = run_hook(project, json.dumps({"modules": [str(module)], **roots_config}))
+
+    assert result.returncode == 0, result.stderr
+    assert content in result.stdout
+    assert "Если используемый именованный корень не объявлен, сообщи об этом и остановись" in result.stdout
+
+
+def test_configuration_spec_preserves_declared_paths_without_filesystem_access(tmp_path):
+    from project_configuration import parse_project_configuration, ProjectConfigurationSpec
+
+    config = parse_project_configuration(
+        "modules: [missing-module]\ncontext_roots: {ergo-kb: missing-kb}\n",
+        tmp_path / "modules.yaml",
+    )
+
+    assert config == ProjectConfigurationSpec(
+        ("missing-module",), (("ergo-kb", "missing-kb"),),
+    )
+
+
+@pytest.mark.parametrize("document", [
+    "modules: &modules [*modules]",
+    "modules: []\ncontext_roots: &roots {ergo-kb: *roots}",
+])
+def test_recursive_yaml_is_rejected_as_invalid_configuration(installation, document):
+    _, project = installation
+    result = run_hook(project, document)
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert "modules.yaml" in result.stderr
+    assert "recursion" not in result.stderr.lower()
