@@ -10,7 +10,7 @@ from context_document import ContextError, read_text
 from project_configuration import ContextRoot, read_project_configuration
 
 
-ENTRYPOINT = "entrypoint.md"
+ENTRYPOINT = "src/entrypoint.md"
 CONTEXT_PROTOCOL = Path(__file__).resolve().parents[1] / "templates/context-protocol.md"
 
 

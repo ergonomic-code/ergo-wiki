@@ -20,8 +20,8 @@ def framework_checkout(tmp_path):
         shutil.copyfile(source, framework / source.name)
     shutil.copytree(DOT_AGENTS / "framework/templates", framework.parent / "templates")
     module = checkout / "dot-agents/modules/sample"
-    module.mkdir(parents=True)
-    (module / "entrypoint.md").write_text("HOOK_CONTEXT\n", encoding="utf-8")
+    (module / "src").mkdir(parents=True)
+    (module / "src/entrypoint.md").write_text("HOOK_CONTEXT\n", encoding="utf-8")
     return checkout
 
 
@@ -68,7 +68,7 @@ def test_hook_loads_project_from_root_or_nested_directory(
 
     assert result.returncode == 0, result.stderr
     assert "HOOK_CONTEXT" in result.stdout
-    assert str(framework_checkout / "dot-agents/modules/sample/entrypoint.md") in result.stdout
+    assert str(framework_checkout / "dot-agents/modules/sample/src/entrypoint.md") in result.stdout
     assert result.stdout.count(f"project_root: {project.resolve()}\n") == 1
 
 

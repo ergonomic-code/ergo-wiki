@@ -29,8 +29,8 @@ def installation(tmp_path):
 
 def add_module(distribution, name, content):
     module = distribution / "modules" / name
-    module.mkdir()
-    (module / "entrypoint.md").write_text(content, encoding="utf-8")
+    (module / "src").mkdir(parents=True)
+    (module / "src/entrypoint.md").write_text(content, encoding="utf-8")
     (module / "module.yaml").write_text("dependencies: []\n", encoding="utf-8")
     return module
 
@@ -53,8 +53,8 @@ def test_selected_entrypoints_load_through_symlink_without_executing_modules(ins
     base = add_module(distribution, "base", base_text)
     process = add_module(distribution, "process", process_text)
     (process / "module.yaml").write_text("dependencies: [base]\n", encoding="utf-8")
-    (process / "scripts").mkdir()
-    (process / "scripts/context.py").write_text("raise RuntimeError('must not run')\n")
+    (process / "src/scripts").mkdir()
+    (process / "src/scripts/context.py").write_text("raise RuntimeError('must not run')\n")
     add_module(distribution, "unused", "UNSELECTED_CONTEXT")
 
     result = run_hook(project, "modules: [ergo/dot-agents/modules/process, ergo/dot-agents/modules/base]\n")
@@ -64,8 +64,8 @@ def test_selected_entrypoints_load_through_symlink_without_executing_modules(ins
     assert base_text in result.stdout
     assert process_text in result.stdout
     assert result.stdout.count(f"project_root: {project.resolve()}\n") == 1
-    assert str(base / "entrypoint.md") in result.stdout
-    assert str(process / "entrypoint.md") in result.stdout
+    assert str(base / "src/entrypoint.md") in result.stdout
+    assert str(process / "src/entrypoint.md") in result.stdout
     assert result.stdout.index(process_text) < result.stdout.index(base_text)
     assert "UNSELECTED_CONTEXT" not in result.stdout
     assert "dependencies:" not in result.stdout
@@ -75,7 +75,7 @@ def test_selected_entrypoints_load_through_symlink_without_executing_modules(ins
 def test_later_entrypoint_failure_leaves_stdout_empty(installation, broken):
     distribution, project = installation
     add_module(distribution, "good", "MUST_NOT_LEAK")
-    bad = add_module(distribution, "broken", "temporary") / "entrypoint.md"
+    bad = add_module(distribution, "broken", "temporary") / "src/entrypoint.md"
     if broken == "missing":
         bad.unlink()
     elif broken == "empty":
@@ -140,8 +140,8 @@ def test_large_entrypoint_is_returned_completely(installation):
 def test_module_outside_project_and_framework_is_loaded(installation, tmp_path, path_kind):
     _, project = installation
     external = tmp_path / "external modules" / "example"
-    external.mkdir(parents=True)
-    entrypoint = external / "entrypoint.md"
+    (external / "src").mkdir(parents=True)
+    entrypoint = external / "src/entrypoint.md"
     entrypoint.write_text("EXTERNAL_CONTEXT\n", encoding="utf-8")
     if path_kind == "absolute":
         module_path = str(external)
@@ -196,7 +196,7 @@ def test_context_root_is_announced_without_rewriting_materials(installation, pat
     assert f"context_root.ergo-kb: {kb.resolve()}" in result.stdout
     assert content in result.stdout
     assert "NESTED_CONTENT_NOT_LOADED" not in result.stdout
-    assert (module / "entrypoint.md").read_text() == content
+    assert (module / "src/entrypoint.md").read_text() == content
 
 
 @pytest.mark.parametrize("roots", [
