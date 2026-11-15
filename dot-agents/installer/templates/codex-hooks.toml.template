@@ -1,0 +1,23 @@
+[[hooks.SessionStart]]
+matcher = "startup"
+
+[[hooks.SessionStart.hooks]]
+type = "command"
+additionalContextLimit = 0
+statusMessage = "Загрузка контекста фреймворка"
+command = '''
+project_root=$(git rev-parse --show-toplevel 2>/dev/null)
+
+if [ $? -ne 0 ]; then
+    project_root=$(pwd -P)
+    while [ ! -f "$project_root/.agents/ergo.yaml" ]; do
+        if [ "$project_root" = / ]; then
+            printf "%s\n" "Не найден файл .agents/ergo.yaml в текущем каталоге или его родителях" >&2
+            exit 1
+        fi
+        project_root=$(dirname "$project_root")
+    done
+fi
+
+python3 "$project_root/"{{session_start_path}} --config "$project_root/.agents/ergo.yaml"
+'''

@@ -35,7 +35,7 @@ def add_module(distribution, name, content):
 
 
 def run_hook(project, config):
-    config_path = project / ".agents" / "modules.yaml"
+    config_path = project / ".agents" / "ergo.yaml"
     config_path.write_text(config, encoding="utf-8")
     return subprocess.run(
         [sys.executable, str(project / ".agents/ergo/dot-agents/framework/src/session_start.py"),
@@ -103,7 +103,7 @@ def test_invalid_configuration_produces_no_context(installation, config):
     result = run_hook(project, config)
     assert result.returncode != 0
     assert result.stdout == ""
-    assert "modules.yaml" in result.stderr
+    assert "ergo.yaml" in result.stderr
     assert "Traceback" not in result.stderr
 
 
@@ -166,7 +166,7 @@ def test_aliases_of_same_module_are_rejected_without_partial_context(installatio
 
     assert result.returncode != 0
     assert result.stdout == ""
-    assert "modules.yaml" in result.stderr
+    assert "ergo.yaml" in result.stderr
 
 
 @pytest.mark.parametrize("path_kind", ["absolute", "relative", "symlink"])
@@ -199,7 +199,7 @@ def test_context_root_is_announced_without_rewriting_materials(installation, pat
 
 @pytest.mark.parametrize("roots", [
     None, [], {"Bad": "."}, {"ergo-kb": ""}, {"ergo-kb": False},
-    {"ergo-kb": "missing"}, {"ergo-kb": "modules.yaml"},
+    {"ergo-kb": "missing"}, {"ergo-kb": "ergo.yaml"},
 ])
 def test_invalid_context_roots_fail_without_partial_output(installation, roots):
     distribution, project = installation
@@ -209,17 +209,17 @@ def test_invalid_context_roots_fail_without_partial_output(installation, roots):
     }))
     assert result.returncode != 0
     assert result.stdout == ""
-    assert "modules.yaml" in result.stderr
+    assert "ergo.yaml" in result.stderr
 
 
 def test_context_roots_are_relative_to_resolved_configuration(installation):
     distribution, project = installation
     module = add_module(distribution, "core", "CONTEXT")
-    config = distribution.parent / "modules.yaml"
+    config = distribution.parent / "ergo.yaml"
     config.write_text(json.dumps({
         "modules": [str(module)], "context_roots": {"shared": "."},
     }), encoding="utf-8")
-    alias = project / ".agents" / "modules.yaml"
+    alias = project / ".agents" / "ergo.yaml"
     alias.symlink_to(config)
 
     result = subprocess.run(
@@ -238,7 +238,7 @@ def test_configuration_is_read_once(installation, monkeypatch):
 
     distribution, project = installation
     module = add_module(distribution, "core", "CONTEXT")
-    config = project / ".agents/modules.yaml"
+    config = project / ".agents/ergo.yaml"
     config.write_text(json.dumps({
         "modules": [str(module)], "context_roots": {"shared": "."},
     }), encoding="utf-8")
@@ -275,7 +275,7 @@ def test_configuration_spec_preserves_declared_paths_without_filesystem_access(t
 
     config = parse_project_configuration(
         "modules: [missing-module]\ncontext_roots: {ergo-kb: missing-kb}\n",
-        tmp_path / "modules.yaml",
+        tmp_path / "ergo.yaml",
     )
 
     assert config == ProjectConfigurationSpec(
@@ -292,5 +292,5 @@ def test_recursive_yaml_is_rejected_as_invalid_configuration(installation, docum
     result = run_hook(project, document)
     assert result.returncode != 0
     assert result.stdout == ""
-    assert "modules.yaml" in result.stderr
+    assert "ergo.yaml" in result.stderr
     assert "recursion" not in result.stderr.lower()
