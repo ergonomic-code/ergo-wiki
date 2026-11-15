@@ -19,5 +19,5 @@ if [ $? -ne 0 ]; then
     done
 fi
 
-python3 "$project_root/"{{session_start_path}} --config "$project_root/.agents/ergo.yaml"
+python3 "$project_root/"{{session_start_path}} --config "$project_root/.agents/ergo.yaml" --repo-root "$project_root"
 '''

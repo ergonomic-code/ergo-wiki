@@ -19,6 +19,7 @@ def installation(tmp_path):
     framework.mkdir(parents=True)
     for source in (FRAMEWORK / "src").glob("*.py"):
         shutil.copyfile(source, framework / source.name)
+    shutil.copytree(FRAMEWORK / "templates", framework.parent / "templates")
     (distribution / "modules").mkdir()
     project = tmp_path / "target project"
     (project / ".agents").mkdir(parents=True)
@@ -39,7 +40,7 @@ def run_hook(project, config):
     config_path.write_text(config, encoding="utf-8")
     return subprocess.run(
         [sys.executable, str(project / ".agents/ergo/dot-agents/framework/src/session_start.py"),
-         "--config", str(config_path)],
+         "--config", str(config_path), "--repo-root", str(project)],
         cwd=project.parent,
         capture_output=True, text=True,
     )
@@ -62,6 +63,7 @@ def test_selected_entrypoints_load_through_symlink_without_executing_modules(ins
     assert result.stderr == ""
     assert base_text in result.stdout
     assert process_text in result.stdout
+    assert result.stdout.count(f"project_root: {project.resolve()}\n") == 1
     assert str(base / "entrypoint.md") in result.stdout
     assert str(process / "entrypoint.md") in result.stdout
     assert result.stdout.index(process_text) < result.stdout.index(base_text)
@@ -191,7 +193,7 @@ def test_context_root_is_announced_without_rewriting_materials(installation, pat
     }))
 
     assert result.returncode == 0, result.stderr
-    assert f"Корень ergo-kb: {kb.resolve()}" in result.stdout
+    assert f"context_root.ergo-kb: {kb.resolve()}" in result.stdout
     assert content in result.stdout
     assert "NESTED_CONTENT_NOT_LOADED" not in result.stdout
     assert (module / "entrypoint.md").read_text() == content
@@ -223,12 +225,13 @@ def test_context_roots_are_relative_to_resolved_configuration(installation):
     alias.symlink_to(config)
 
     result = subprocess.run(
-        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--config", str(alias)],
+        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--config", str(alias), "--repo-root", str(project)],
         cwd=project.parent, capture_output=True, text=True,
     )
 
     assert result.returncode == 0, result.stderr
-    assert f"Корень shared: {distribution.parent.resolve()}" in result.stdout
+    assert f"context_root.shared: {distribution.parent.resolve()}" in result.stdout
+    assert f"project_root: {project.resolve()}\n" in result.stdout
 
 
 
@@ -250,11 +253,11 @@ def test_configuration_is_read_once(installation, monkeypatch):
         return original_read_text(path)
 
     monkeypatch.setattr(project_configuration, "read_text", record_read)
-    context = load_context(config)
+    context = load_context(config, project)
 
     assert reads == [config.resolve()]
     assert "CONTEXT" in context
-    assert f"Корень shared: {config.parent.resolve()}" in context
+    assert f"context_root.shared: {config.parent.resolve()}" in context
 
 
 @pytest.mark.parametrize("roots_config", [{}, {"context_roots": {}}])

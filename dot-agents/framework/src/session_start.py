@@ -11,6 +11,7 @@ from project_configuration import ContextRoot, read_project_configuration
 
 
 ENTRYPOINT = "entrypoint.md"
+CONTEXT_PROTOCOL = Path(__file__).resolve().parents[1] / "templates/context-protocol.md"
 
 
 @dataclass(frozen=True)
@@ -20,10 +21,13 @@ class ModuleContext:
     content: str
 
 
-def load_context(config_path: Path) -> str:
+def load_context(config_path: Path, repo_root: Path) -> str:
     config = read_project_configuration(config_path)
     chunks = tuple(load_module_context(module) for module in config.modules)
-    return render_context(chunks, config.context_roots)
+    if not chunks:
+        return ""
+    protocol_template = read_text(CONTEXT_PROTOCOL)
+    return render_context(chunks, config.context_roots, repo_root.resolve(), protocol_template)
 
 
 def load_module_context(module_dir: Path) -> ModuleContext:
@@ -42,30 +46,27 @@ def render_module_context(module: ModuleContext) -> str:
     )
 
 
-def render_context(chunks: tuple[ModuleContext, ...], roots: tuple[ContextRoot, ...]) -> str:
-    if not chunks:
-        return ""
-    protocol = (
-        "Контекст подключённых модулей.\n"
-        "Относительные пути в каждом материале разрешай относительно файла, "
-        "в котором они указаны.\n"
-        "Для загруженных ниже точек входа используй указанный путь источника.\n"
+def render_context(
+    chunks: tuple[ModuleContext, ...], roots: tuple[ContextRoot, ...], repo_root: Path,
+    protocol_template: str,
+) -> str:
+    protocol = protocol_template.format(
+        project_root=repo_root,
+        context_roots="\n".join(f"context_root.{root.name}: {root.path}" for root in roots),
     )
-    protocol += (
-        "Именованные корни действуют во всех читаемых материалах, включая вложенные.\n"
-        "Пути вида имя:путь разрешай относительно объявленного корня имя.\n"
-        "Если используемый именованный корень не объявлен, сообщи об этом и остановись; не угадывай путь.\n"
-    )
-    protocol += "".join(f"Корень {root.name}: {root.path}\n" for root in roots)
-    return protocol + "\n" + "\n\n".join(render_module_context(module) for module in chunks)
+    return "\n\n---\n\n".join([
+        protocol.rstrip(),
+        *(render_module_context(module) for module in chunks),
+    ])
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--repo-root", type=Path, required=True)
     args = parser.parse_args()
     try:
-        context = load_context(args.config)
+        context = load_context(args.config, args.repo_root)
     except (ContextError, OSError, RuntimeError) as error:
         print(f"Ошибка загрузки контекста: {error}", file=sys.stderr)
         return 1

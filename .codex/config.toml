@@ -19,5 +19,5 @@ if [ $? -ne 0 ]; then
     done
 fi
 
-python3 "$project_root/"dot-agents/framework/src/session_start.py --config "$project_root/.agents/ergo.yaml"
+python3 "$project_root/"dot-agents/framework/src/session_start.py --config "$project_root/.agents/ergo.yaml" --repo-root "$project_root"
 '''

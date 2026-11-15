@@ -18,6 +18,7 @@ def framework_checkout(tmp_path):
     framework.mkdir(parents=True)
     for source in (DOT_AGENTS / "framework/src").glob("*.py"):
         shutil.copyfile(source, framework / source.name)
+    shutil.copytree(DOT_AGENTS / "framework/templates", framework.parent / "templates")
     module = checkout / "dot-agents/modules/sample"
     module.mkdir(parents=True)
     (module / "entrypoint.md").write_text("HOOK_CONTEXT\n", encoding="utf-8")
@@ -68,6 +69,7 @@ def test_hook_loads_project_from_root_or_nested_directory(
     assert result.returncode == 0, result.stderr
     assert "HOOK_CONTEXT" in result.stdout
     assert str(framework_checkout / "dot-agents/modules/sample/entrypoint.md") in result.stdout
+    assert result.stdout.count(f"project_root: {project.resolve()}\n") == 1
 
 
 @pytest.mark.parametrize("with_git", [False, True])
@@ -86,6 +88,8 @@ def test_git_root_takes_priority_over_nearest_configuration(tmp_path, framework_
 
     assert result.returncode == 0, result.stderr
     assert ("HOOK_CONTEXT" in result.stdout) == (not with_git)
+    if not with_git:
+        assert f"project_root: {inner.resolve()}\n" in result.stdout
 
 
 def test_missing_configuration_at_git_root_does_not_load_nested_project(tmp_path, framework_checkout):
@@ -123,6 +127,7 @@ def test_configuration_symlink_preserves_target_project_root(tmp_path, framework
 
     assert result.returncode == 0, result.stderr
     assert "HOOK_CONTEXT" in result.stdout
+    assert f"project_root: {project.resolve()}\n" in result.stdout
 
 
 def test_invalid_nearest_configuration_does_not_load_parent_project(tmp_path, framework_checkout):
