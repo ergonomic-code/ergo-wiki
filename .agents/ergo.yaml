@@ -1,0 +1,4 @@
+context_roots:
+  ergo-kb: ../kb
+modules:
+  - ../dot-agents/modules/ergo-code-core
