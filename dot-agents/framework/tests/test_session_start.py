@@ -40,7 +40,7 @@ def run_hook(project, config):
     config_path.write_text(config, encoding="utf-8")
     return subprocess.run(
         [sys.executable, str(project / ".agents/ergo/dot-agents/framework/src/session_start.py"),
-         "--config", str(config_path), "--repo-root", str(project)],
+         "--config", str(config_path), "--project-root", str(project)],
         cwd=project.parent,
         capture_output=True, text=True,
     )
@@ -64,6 +64,8 @@ def test_selected_entrypoints_load_through_symlink_without_executing_modules(ins
     assert base_text in result.stdout
     assert process_text in result.stdout
     assert result.stdout.count(f"project_root: {project.resolve()}\n") == 1
+    assert result.stdout.count(f"framework_root: {distribution.parent.resolve()}\n") == 1
+    assert result.stdout.count(f"config_path: {(project / '.agents/ergo.yaml').resolve()}\n") == 1
     assert str(base / "src/entrypoint.md") in result.stdout
     assert str(process / "src/entrypoint.md") in result.stdout
     assert result.stdout.index(process_text) < result.stdout.index(base_text)
@@ -109,12 +111,22 @@ def test_invalid_configuration_produces_no_context(installation, config):
     assert "Traceback" not in result.stderr
 
 
-def test_empty_selection_has_no_implicit_context(installation):
+def test_empty_selection_includes_protocol_and_configured_paths(installation):
     distribution, project = installation
     add_module(distribution, "unused", "UNSELECTED_CONTEXT")
-    result = run_hook(project, "modules: []")
-    assert result.returncode == 0
-    assert result.stdout == result.stderr == ""
+
+    result = run_hook(project, "modules: []\ncontext_roots:\n  reference: ..\n")
+
+    assert result.returncode == 0, result.stderr
+    assert result.stderr == ""
+    assert "## Правила разрешения путей" in result.stdout
+    lines = result.stdout.splitlines()
+    assert f"project_root: {project.resolve()}" in lines
+    assert f"framework_root: {distribution.parent.resolve()}" in lines
+    assert f"config_path: {(project / '.agents/ergo.yaml').resolve()}" in lines
+    assert f"context_root.reference: {project.resolve()}" in lines
+    assert "Начало модуля:" not in result.stdout
+    assert "UNSELECTED_CONTEXT" not in result.stdout
 
 
 def test_loader_does_not_resolve_dependencies_or_read_manifests(installation):
@@ -225,13 +237,79 @@ def test_context_roots_are_relative_to_resolved_configuration(installation):
     alias.symlink_to(config)
 
     result = subprocess.run(
-        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--config", str(alias), "--repo-root", str(project)],
+        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--config", str(alias), "--project-root", str(project)],
         cwd=project.parent, capture_output=True, text=True,
     )
 
     assert result.returncode == 0, result.stderr
     assert f"context_root.shared: {distribution.parent.resolve()}" in result.stdout
     assert f"project_root: {project.resolve()}\n" in result.stdout
+    assert f"config_path: {config.resolve()}\n" in result.stdout
+
+
+def test_default_paths_are_based_on_project_root_from_another_working_directory(installation):
+    distribution, project = installation
+    module = add_module(distribution, "core", "CONTEXT")
+    config = project / ".agents/ergo.yaml"
+    config.write_text(json.dumps({"modules": [str(module)]}), encoding="utf-8")
+
+    result = subprocess.run(
+        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--project-root", str(project)],
+        cwd=project.parent, capture_output=True, text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert f"project_root: {project.resolve()}\n" in result.stdout
+    assert f"framework_root: {distribution.parent.resolve()}\n" in result.stdout
+    assert f"config_path: {config.resolve()}\n" in result.stdout
+    assert "CONTEXT" in result.stdout
+    assert "context_root.ergo-kb:" not in result.stdout
+
+
+@pytest.mark.parametrize("relative_paths", [False, True])
+def test_explicit_paths_override_defaults_without_relocating_named_roots(installation, tmp_path, relative_paths):
+    distribution, project = installation
+    module = add_module(distribution, "core", "CONTEXT")
+    external = tmp_path / "external settings"
+    kb = external / "independent kb"
+    kb.mkdir(parents=True)
+    config = external / "custom.yaml"
+    config.write_text(json.dumps({
+        "modules": [str(module)], "context_roots": {"ergo-kb": "independent kb"},
+    }), encoding="utf-8")
+    (project / ".agents/ergo.yaml").write_text("invalid: default must not be read\n")
+    framework_path = project
+    config_arg = os.path.relpath(config, project) if relative_paths else str(config)
+    framework_arg = "." if relative_paths else str(framework_path)
+
+    result = subprocess.run(
+        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--project-root", str(project),
+         "--config", config_arg, "--framework-root", framework_arg],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert f"project_root: {project.resolve()}\n" in result.stdout
+    assert f"framework_root: {framework_path.resolve()}\n" in result.stdout
+    assert f"config_path: {config.resolve()}\n" in result.stdout
+    assert f"context_root.ergo-kb: {kb.resolve()}\n" in result.stdout
+    assert "CONTEXT" in result.stdout
+
+
+def test_missing_explicit_configuration_does_not_fall_back_to_default(installation):
+    distribution, project = installation
+    module = add_module(distribution, "core", "MUST_NOT_LEAK")
+    (project / ".agents/ergo.yaml").write_text(json.dumps({"modules": [str(module)]}))
+
+    result = subprocess.run(
+        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--project-root", str(project),
+         "--config", "missing.yaml"],
+        cwd=project.parent, capture_output=True, text=True,
+    )
+
+    assert result.returncode != 0
+    assert result.stdout == ""
+    assert str(project / "missing.yaml") in result.stderr
 
 
 
@@ -253,7 +331,7 @@ def test_configuration_is_read_once(installation, monkeypatch):
         return original_read_text(path)
 
     monkeypatch.setattr(project_configuration, "read_text", record_read)
-    context = load_context(config, project)
+    context = load_context(project, config)
 
     assert reads == [config.resolve()]
     assert "CONTEXT" in context

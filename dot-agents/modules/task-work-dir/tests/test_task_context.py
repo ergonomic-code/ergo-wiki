@@ -18,7 +18,7 @@ def make_task(project, name, brief="Требуется экспорт событ
 def load_context(project, prompt):
     return subprocess.run(
         [sys.executable, str(MODULE / "src/scripts/load_task_context.py"),
-         "--repo-root", str(project)],
+         "--project-root", str(project)],
         input=prompt, cwd=project.parent, capture_output=True, text=True,
     )
 

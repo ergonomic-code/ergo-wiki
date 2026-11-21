@@ -21,8 +21,8 @@ def directory_task_id(path: Path) -> str | None:
     return match.group("id") if match else None
 
 
-def active_directories(repo_root: Path) -> tuple[Path, ...]:
-    devlog = repo_root / "devlog"
+def active_directories(project_root: Path) -> tuple[Path, ...]:
+    devlog = project_root / "devlog"
     if not devlog.exists():
         return ()
     return tuple(sorted(
@@ -53,5 +53,5 @@ def select_task(prompt: str, directories: tuple[Path, ...]) -> Path | None:
     return candidates[0]
 
 
-def resolve_task(prompt: str, repo_root: Path) -> Path | None:
-    return select_task(prompt, active_directories(repo_root))
+def resolve_task(prompt: str, project_root: Path) -> Path | None:
+    return select_task(prompt, active_directories(project_root))

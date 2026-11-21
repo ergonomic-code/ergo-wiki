@@ -21,11 +21,11 @@ def test_start_hook_announces_module_then_task_loader_reads_target_project(tmp_p
     (task / "010-task-brief.md").write_text("TASK_BRIEF", encoding="utf-8")
 
     start = subprocess.run(
-        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--config", str(config), "--repo-root", str(project)],
+        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--config", str(config), "--project-root", str(project)],
         cwd=tmp_path, capture_output=True, text=True,
     )
     context = subprocess.run(
-        [sys.executable, str(module_link / "src/scripts/load_task_context.py"), "--repo-root", str(project)],
+        [sys.executable, str(module_link / "src/scripts/load_task_context.py"), "--project-root", str(project)],
         input="007.1\nПродолжи", cwd=tmp_path, capture_output=True, text=True,
     )
 

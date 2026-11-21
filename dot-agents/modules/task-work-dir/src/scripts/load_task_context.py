@@ -34,12 +34,12 @@ def render_document(title: str, source: str, content: str) -> str:
     return f"## {title}\n\nИсточник: `{source}`\n\n{content.rstrip()}\n"
 
 
-def load_task_context(prompt: str, repo_root: Path) -> str:
-    repo_root = repo_root.resolve()
-    task_dir = resolve_task(prompt, repo_root)
+def load_task_context(prompt: str, project_root: Path) -> str:
+    project_root = project_root.resolve()
+    task_dir = resolve_task(prompt, project_root)
     if task_dir is None:
         return NO_TASK_CONTEXT
-    task_path = task_dir.resolve().relative_to(repo_root).as_posix()
+    task_path = task_dir.resolve().relative_to(project_root).as_posix()
     rules_path = Path(__file__).resolve().parents[1] / "context.md"
     rules = read_text(rules_path)
     documents = tuple(
@@ -59,10 +59,10 @@ def load_task_context(prompt: str, repo_root: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--repo-root", type=Path, required=True)
+    parser.add_argument("--project-root", type=Path, required=True)
     args = parser.parse_args()
     try:
-        context = load_task_context(sys.stdin.read(), args.repo_root)
+        context = load_task_context(sys.stdin.read(), args.project_root)
     except (OSError, ValueError) as error:
         print(f"Ошибка загрузки контекста задачи: {error}", file=sys.stderr)
         return 1

@@ -6,18 +6,23 @@ type = "command"
 additionalContextLimit = 0
 statusMessage = "Загрузка контекста фреймворка"
 command = '''
-project_root=$(git rev-parse --show-toplevel 2>/dev/null)
-
-if [ $? -ne 0 ]; then
-    project_root=$(pwd -P)
-    while [ ! -f "$project_root/.agents/ergo.yaml" ]; do
-        if [ "$project_root" = / ]; then
-            printf "%s\n" "Не найден файл .agents/ergo.yaml в текущем каталоге или его родителях" >&2
-            exit 1
-        fi
-        project_root=$(dirname "$project_root")
-    done
+ERGO_FRAMEWORK_ROOT=${ERGO_FRAMEWORK_ROOT:-.}
+project_root=${ERGO_PROJECT_ROOT:-}
+if [ -z "$project_root" ]; then
+    if ! project_root=$(git rev-parse --show-toplevel 2>/dev/null); then
+        printf "%s\n" "Не удалось определить корень проекта через Git. Задайте ERGO_PROJECT_ROOT." >&2
+        exit 1
+    fi
 fi
+project_root=$(cd -- "$project_root" && pwd -P) || exit 1
 
-python3 "$project_root/"dot-agents/framework/src/session_start.py --config "$project_root/.agents/ergo.yaml" --repo-root "$project_root"
+framework_root=${ERGO_FRAMEWORK_ROOT:-.agents/ergo}
+case "$framework_root" in
+    /*) ;;
+    *) framework_root="$project_root/$framework_root" ;;
+esac
+config_path=${ERGO_CONFIG_PATH:-.agents/ergo.yaml}
+
+python3 "$framework_root/dot-agents/framework/src/session_start.py" \
+    --project-root "$project_root" --framework-root "$framework_root" --config "$config_path"
 '''

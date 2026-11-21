@@ -15,19 +15,30 @@ CONTEXT_PROTOCOL = Path(__file__).resolve().parents[1] / "templates/context-prot
 
 
 @dataclass(frozen=True)
+class FrameworkPaths:
+    project_root: Path
+    framework_root: Path
+    config_path: Path
+
+
+@dataclass(frozen=True)
 class ModuleContext:
     name: str
     source: Path
     content: str
 
 
-def load_context(config_path: Path, repo_root: Path) -> str:
-    config = read_project_configuration(config_path)
+def load_context(project_root: Path, config_path: Path | None, framework_root: Path | None = None) -> str:
+    project_root = project_root.resolve()
+    paths = FrameworkPaths(
+        project_root=project_root,
+        framework_root=(project_root / (framework_root or ".agents/ergo")).resolve(),
+        config_path=(project_root / (config_path or ".agents/ergo.yaml")).resolve(),
+    )
+    config = read_project_configuration(paths.config_path)
     chunks = tuple(load_module_context(module) for module in config.modules)
-    if not chunks:
-        return ""
     protocol_template = read_text(CONTEXT_PROTOCOL)
-    return render_context(chunks, config.context_roots, repo_root.resolve(), protocol_template)
+    return render_context(chunks, config.context_roots, paths, protocol_template)
 
 
 def load_module_context(module_dir: Path) -> ModuleContext:
@@ -47,11 +58,13 @@ def render_module_context(module: ModuleContext) -> str:
 
 
 def render_context(
-    chunks: tuple[ModuleContext, ...], roots: tuple[ContextRoot, ...], repo_root: Path,
+    chunks: tuple[ModuleContext, ...], roots: tuple[ContextRoot, ...], paths: FrameworkPaths,
     protocol_template: str,
 ) -> str:
     protocol = protocol_template.format(
-        project_root=repo_root,
+        project_root=paths.project_root,
+        framework_root=paths.framework_root,
+        config_path=paths.config_path,
         context_roots="\n".join(f"context_root.{root.name}: {root.path}" for root in roots),
     )
     return "\n\n---\n\n".join([
@@ -62,11 +75,12 @@ def render_context(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--repo-root", type=Path, required=True)
+    parser.add_argument("--config", type=Path, help="Конфигурация; по умолчанию .agents/ergo.yaml от корня проекта")
+    parser.add_argument("--framework-root", type=Path, help="Корень рабочей копии репозитория; по умолчанию .agents/ergo от корня проекта")
+    parser.add_argument("--project-root", type=Path, required=True)
     args = parser.parse_args()
     try:
-        context = load_context(args.config, args.repo_root)
+        context = load_context(args.project_root, args.config, args.framework_root)
     except (ContextError, OSError, RuntimeError) as error:
         print(f"Ошибка загрузки контекста: {error}", file=sys.stderr)
         return 1

@@ -1,8 +1,14 @@
 # Контекст подключённых модулей.
 
-## Корень проекта
+## Пути фреймворка
 
 project_root: {project_root}
+framework_root: {framework_root}
+config_path: {config_path}
+
+`project_root` — корень целевого проекта.
+`framework_root` — корень рабочей копии репозитория фреймворка.
+`config_path` — путь к используемой конфигурации проекта.
 
 ## Правила разрешения путей
 
