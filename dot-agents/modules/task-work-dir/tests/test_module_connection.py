@@ -5,7 +5,7 @@ import sys
 
 
 MODULE = Path(__file__).resolve().parents[1]
-FRAMEWORK = MODULE.parents[1] / "framework"
+FRAMEWORK = MODULE.parents[2] / "johnny/framework"
 
 
 def test_start_hook_announces_module_then_task_loader_reads_target_project(tmp_path):

@@ -23,6 +23,6 @@ case "$framework_root" in
 esac
 config_path=${ERGO_CONFIG_PATH:-.agents/ergo.yaml}
 
-python3 "$framework_root/dot-agents/framework/src/session_start.py" \
+python3 "$framework_root/johnny/framework/src/session_start.py" \
     --project-root "$project_root" --framework-root "$framework_root" --config "$config_path"
 '''

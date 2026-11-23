@@ -11,5 +11,5 @@
 Запустите тесты из корня репозитория:
 
 ```bash
-python3 -m pytest -q dot-agents/installer/tests
+python3 -m pytest -q johnny/installer/tests
 ```
