@@ -14,7 +14,7 @@ def test_start_hook_announces_module_then_task_loader_reads_target_project(tmp_p
     agents.mkdir(parents=True)
     module_link = agents / "task-module"
     module_link.symlink_to(MODULE, target_is_directory=True)
-    config = agents / "ergo.yaml"
+    config = agents / "johnny.yaml"
     config.write_text(json.dumps({"modules": ["task-module"]}), encoding="utf-8")
     task = project / "devlog/007.1-export"
     task.mkdir(parents=True)

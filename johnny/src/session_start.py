@@ -15,9 +15,9 @@ CONTEXT_PROTOCOL = Path(__file__).resolve().parents[1] / "templates/context-prot
 
 
 @dataclass(frozen=True)
-class FrameworkPaths:
+class JohnnyPaths:
     project_root: Path
-    framework_root: Path
+    johnny_root: Path
     config_path: Path
 
 
@@ -28,12 +28,12 @@ class ModuleContext:
     content: str
 
 
-def load_context(project_root: Path, config_path: Path | None, framework_root: Path | None = None) -> str:
+def load_context(project_root: Path, config_path: Path | None, johnny_root: Path | None = None) -> str:
     project_root = project_root.resolve()
-    paths = FrameworkPaths(
+    paths = JohnnyPaths(
         project_root=project_root,
-        framework_root=(project_root / (framework_root or ".agents/ergo")).resolve(),
-        config_path=(project_root / (config_path or ".agents/ergo.yaml")).resolve(),
+        johnny_root=(project_root / (johnny_root or ".agents/johnny")).resolve(),
+        config_path=(project_root / (config_path or ".agents/johnny.yaml")).resolve(),
     )
     config = read_project_configuration(paths.config_path)
     chunks = tuple(load_module_context(module) for module in config.modules)
@@ -58,12 +58,12 @@ def render_module_context(module: ModuleContext) -> str:
 
 
 def render_context(
-    chunks: tuple[ModuleContext, ...], roots: tuple[ContextRoot, ...], paths: FrameworkPaths,
+    chunks: tuple[ModuleContext, ...], roots: tuple[ContextRoot, ...], paths: JohnnyPaths,
     protocol_template: str,
 ) -> str:
     protocol = protocol_template.format(
         project_root=paths.project_root,
-        framework_root=paths.framework_root,
+        johnny_root=paths.johnny_root,
         config_path=paths.config_path,
         context_roots="\n".join(f"context_root.{root.name}: {root.path}" for root in roots),
     )
@@ -75,12 +75,12 @@ def render_context(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, help="Конфигурация; по умолчанию .agents/ergo.yaml от корня проекта")
-    parser.add_argument("--framework-root", type=Path, help="Корень рабочей копии репозитория; по умолчанию .agents/ergo от корня проекта")
+    parser.add_argument("--config", type=Path, help="Конфигурация; по умолчанию .agents/johnny.yaml от корня проекта")
+    parser.add_argument("--johnny-root", type=Path, help="Каталог Johnny; по умолчанию .agents/johnny от корня проекта")
     parser.add_argument("--project-root", type=Path, required=True)
     args = parser.parse_args()
     try:
-        context = load_context(args.project_root, args.config, args.framework_root)
+        context = load_context(args.project_root, args.config, args.johnny_root)
     except (ContextError, OSError, RuntimeError) as error:
         print(f"Ошибка загрузки контекста: {error}", file=sys.stderr)
         return 1

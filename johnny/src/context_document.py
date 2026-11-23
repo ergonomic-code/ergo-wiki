@@ -4,7 +4,7 @@ from pathlib import Path
 
 
 class ContextError(ValueError):
-    """Ошибка входных файлов фреймворка, пригодная для диагностики пользователю."""
+    """Ошибка входных файлов Johnny, пригодная для диагностики пользователю."""
 
 
 def read_text(path: Path) -> str:

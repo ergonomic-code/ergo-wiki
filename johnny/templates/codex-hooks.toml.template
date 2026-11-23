@@ -4,7 +4,7 @@ matcher = "startup"
 [[hooks.SessionStart.hooks]]
 type = "command"
 additionalContextLimit = 0
-statusMessage = "Загрузка контекста фреймворка"
+statusMessage = "Загрузка контекста Johnny"
 command = '''
 project_root=${ERGO_PROJECT_ROOT:-}
 if [ -z "$project_root" ]; then
@@ -15,13 +15,13 @@ if [ -z "$project_root" ]; then
 fi
 project_root=$(cd -- "$project_root" && pwd -P) || exit 1
 
-framework_root=${ERGO_FRAMEWORK_ROOT:-.agents/ergo}
-case "$framework_root" in
+johnny_root=${JOHNNY_ROOT:-.agents/johnny}
+case "$johnny_root" in
     /*) ;;
-    *) framework_root="$project_root/$framework_root" ;;
+    *) johnny_root="$project_root/$johnny_root" ;;
 esac
-config_path=${ERGO_CONFIG_PATH:-.agents/ergo.yaml}
+config_path=${ERGO_CONFIG_PATH:-.agents/johnny.yaml}
 
-python3 "$framework_root/johnny/src/session_start.py" \
-    --project-root "$project_root" --framework-root "$framework_root" --config "$config_path"
+python3 "$johnny_root/src/session_start.py" \
+    --project-root "$project_root" --johnny-root "$johnny_root" --config "$config_path"
 '''

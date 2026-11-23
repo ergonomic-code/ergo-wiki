@@ -1,13 +1,13 @@
 # Контекст подключённых модулей.
 
-## Пути фреймворка
+## Пути Johnny
 
 project_root: {project_root}
-framework_root: {framework_root}
+johnny_root: {johnny_root}
 config_path: {config_path}
 
 `project_root` — корень целевого проекта.
-`framework_root` — корень рабочей копии репозитория фреймворка.
+`johnny_root` — каталог Johnny.
 `config_path` — путь к используемой конфигурации проекта.
 
 ## Правила разрешения путей

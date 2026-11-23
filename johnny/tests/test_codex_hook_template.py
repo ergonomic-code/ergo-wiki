@@ -12,39 +12,39 @@ JOHNNY = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
-def framework_checkout(tmp_path):
-    checkout = tmp_path / "shared checkout"
-    framework = checkout / "johnny/src"
-    framework.mkdir(parents=True)
+def johnny_checkout(tmp_path):
+    checkout = tmp_path / "shared checkout" / "johnny"
+    installed_src = checkout / "src"
+    installed_src.mkdir(parents=True)
     for source in (JOHNNY / "src").glob("*.py"):
-        shutil.copyfile(source, framework / source.name)
-    shutil.copytree(JOHNNY / "templates", framework.parent / "templates")
-    module = checkout / "dot-agents/modules/sample"
+        shutil.copyfile(source, installed_src / source.name)
+    shutil.copytree(JOHNNY / "templates", installed_src.parent / "templates")
+    module = checkout.parent / "dot-agents/modules/sample"
     (module / "src").mkdir(parents=True)
     (module / "src/entrypoint.md").write_text("HOOK_CONTEXT\n", encoding="utf-8")
     return checkout
 
 
-def connect_project(project, checkout, checkout_path=".agents/ergo"):
+def connect_project(project, checkout, checkout_path=".agents/johnny"):
     (project / ".agents").mkdir(parents=True)
     (project / checkout_path).symlink_to(checkout, target_is_directory=True)
-    (project / ".agents/ergo.yaml").write_text(
-        json.dumps({"modules": [f"{Path(checkout_path).name}/dot-agents/modules/sample"]}),
+    (project / ".agents/johnny.yaml").write_text(
+        json.dumps({"modules": [str(checkout.parent / "dot-agents/modules/sample")]}),
         encoding="utf-8",
     )
 
 
-def run_hook(cwd, checkout_path=".agents/ergo", overrides=None):
+def run_hook(cwd, checkout_path=".agents/johnny", overrides=None):
     template = JOHNNY / "templates/codex-hooks.toml.template"
     hook = tomllib.loads(template.read_text(encoding="utf-8"))
     handler = hook["hooks"]["SessionStart"][0]["hooks"][0]
     assert handler["additionalContextLimit"] == 0
     command = handler["command"]
     env = {key: value for key, value in os.environ.items() if key not in {
-        "ERGO_PROJECT_ROOT", "ERGO_FRAMEWORK_ROOT", "ERGO_CONFIG_PATH",
+        "ERGO_PROJECT_ROOT", "JOHNNY_ROOT", "ERGO_CONFIG_PATH",
     }}
-    if checkout_path != ".agents/ergo":
-        env["ERGO_FRAMEWORK_ROOT"] = checkout_path
+    if checkout_path != ".agents/johnny":
+        env["JOHNNY_ROOT"] = checkout_path
     env.update(overrides or {})
     return subprocess.run(
         ["bash", "-c", command], cwd=cwd, env=env,
@@ -53,14 +53,14 @@ def run_hook(cwd, checkout_path=".agents/ergo", overrides=None):
     )
 
 
-@pytest.mark.parametrize("checkout_path", [".agents/ergo", ".agents/ergo '$HOME `false`"])
+@pytest.mark.parametrize("checkout_path", [".agents/johnny", ".agents/johnny '$HOME `false`"])
 @pytest.mark.parametrize("nested", [False, True])
 @pytest.mark.parametrize("with_git", [False, True])
 def test_hook_loads_project_from_root_or_nested_directory(
-    tmp_path, framework_checkout, checkout_path, nested, with_git,
+    tmp_path, johnny_checkout, checkout_path, nested, with_git,
 ):
     project = tmp_path / "target project '$HOME `false`"
-    connect_project(project, framework_checkout, checkout_path)
+    connect_project(project, johnny_checkout, checkout_path)
     if with_git:
         subprocess.run(["git", "init", "-q", str(project)], check=True)
     cwd = project / "nested/deeper" if nested else project
@@ -71,20 +71,20 @@ def test_hook_loads_project_from_root_or_nested_directory(
 
     assert result.returncode == 0, result.stderr
     assert "HOOK_CONTEXT" in result.stdout
-    assert str(framework_checkout / "dot-agents/modules/sample/src/entrypoint.md") in result.stdout
+    assert str(johnny_checkout.parent / "dot-agents/modules/sample/src/entrypoint.md") in result.stdout
     assert result.stdout.count(f"project_root: {project.resolve()}\n") == 1
-    assert result.stdout.count(f"framework_root: {framework_checkout.resolve()}\n") == 1
-    assert result.stdout.count(f"config_path: {(project / '.agents/ergo.yaml').resolve()}\n") == 1
+    assert result.stdout.count(f"johnny_root: {johnny_checkout.resolve()}\n") == 1
+    assert result.stdout.count(f"config_path: {(project / '.agents/johnny.yaml').resolve()}\n") == 1
 
 
 @pytest.mark.parametrize("explicit_root", [False, True])
-def test_explicit_project_root_overrides_git_root(tmp_path, framework_checkout, explicit_root):
+def test_explicit_project_root_overrides_git_root(tmp_path, johnny_checkout, explicit_root):
     outer = tmp_path / "outer"
-    connect_project(outer, framework_checkout)
-    (outer / ".agents/ergo.yaml").write_text("modules: []\n", encoding="utf-8")
+    connect_project(outer, johnny_checkout)
+    (outer / ".agents/johnny.yaml").write_text("modules: []\n", encoding="utf-8")
     subprocess.run(["git", "init", "-q", str(outer)], check=True)
     inner = outer / "inner"
-    connect_project(inner, framework_checkout)
+    connect_project(inner, johnny_checkout)
     nested = inner / "nested"
     nested.mkdir()
 
@@ -97,27 +97,27 @@ def test_explicit_project_root_overrides_git_root(tmp_path, framework_checkout, 
         assert f"project_root: {inner.resolve()}\n" in result.stdout
 
 
-def test_missing_configuration_at_git_root_does_not_load_nested_project(tmp_path, framework_checkout):
+def test_missing_configuration_at_git_root_does_not_load_nested_project(tmp_path, johnny_checkout):
     outer = tmp_path / "outer"
-    connect_project(outer, framework_checkout)
-    (outer / ".agents/ergo.yaml").unlink()
+    connect_project(outer, johnny_checkout)
+    (outer / ".agents/johnny.yaml").unlink()
     subprocess.run(["git", "init", "-q", str(outer)], check=True)
     inner = outer / "inner"
-    connect_project(inner, framework_checkout)
+    connect_project(inner, johnny_checkout)
 
     result = run_hook(inner)
 
     assert result.returncode != 0
     assert result.stdout == ""
-    assert str(outer / ".agents/ergo.yaml") in result.stderr
+    assert str(outer / ".agents/johnny.yaml") in result.stderr
 
 
 @pytest.mark.parametrize("with_config", [False, True])
-def test_project_root_is_not_inferred_from_configuration(tmp_path, framework_checkout, with_config):
+def test_project_root_is_not_inferred_from_configuration(tmp_path, johnny_checkout, with_config):
     project = tmp_path / "target"
-    connect_project(project, framework_checkout)
+    connect_project(project, johnny_checkout)
     if not with_config:
-        (project / ".agents/ergo.yaml").unlink()
+        (project / ".agents/johnny.yaml").unlink()
     nested = project / "nested"
     nested.mkdir()
 
@@ -128,12 +128,12 @@ def test_project_root_is_not_inferred_from_configuration(tmp_path, framework_che
     assert "ERGO_PROJECT_ROOT" in result.stderr
 
 
-def test_configuration_symlink_preserves_target_project_root(tmp_path, framework_checkout):
+def test_configuration_symlink_preserves_target_project_root(tmp_path, johnny_checkout):
     project = tmp_path / "target"
-    connect_project(project, framework_checkout)
-    shared_config = framework_checkout / "ergo.yaml"
+    connect_project(project, johnny_checkout)
+    shared_config = johnny_checkout.parent / "johnny.yaml"
     shared_config.write_text(json.dumps({"modules": ["dot-agents/modules/sample"]}))
-    config = project / ".agents/ergo.yaml"
+    config = project / ".agents/johnny.yaml"
     config.unlink()
     config.symlink_to(shared_config)
 
@@ -145,34 +145,34 @@ def test_configuration_symlink_preserves_target_project_root(tmp_path, framework
     assert f"config_path: {shared_config.resolve()}\n" in result.stdout
 
 
-def test_invalid_configuration_of_explicit_project_does_not_load_parent_project(tmp_path, framework_checkout):
+def test_invalid_configuration_of_explicit_project_does_not_load_parent_project(tmp_path, johnny_checkout):
     outer = tmp_path / "outer"
-    connect_project(outer, framework_checkout)
+    connect_project(outer, johnny_checkout)
     inner = outer / "inner"
-    connect_project(inner, framework_checkout)
-    (inner / ".agents/ergo.yaml").write_text("invalid: true\n", encoding="utf-8")
+    connect_project(inner, johnny_checkout)
+    (inner / ".agents/johnny.yaml").write_text("invalid: true\n", encoding="utf-8")
 
     result = run_hook(inner, overrides={"ERGO_PROJECT_ROOT": str(inner)})
 
     assert result.returncode != 0
     assert result.stdout == ""
-    assert str(inner / ".agents/ergo.yaml") in result.stderr
+    assert str(inner / ".agents/johnny.yaml") in result.stderr
 
 
 @pytest.mark.parametrize("relative_paths", [False, True])
-def test_hook_accepts_explicit_paths_without_standard_project_layout(tmp_path, framework_checkout, relative_paths):
+def test_hook_accepts_explicit_paths_without_standard_project_layout(tmp_path, johnny_checkout, relative_paths):
     project = tmp_path / "project '$HOME `false`"
     project.mkdir()
     config = tmp_path / "custom '$HOME `false`.yaml"
     kb = tmp_path / "independent kb"
     kb.mkdir()
     config.write_text(json.dumps({
-        "modules": [str(framework_checkout / "dot-agents/modules/sample")],
+        "modules": [str(johnny_checkout.parent / "dot-agents/modules/sample")],
         "context_roots": {"ergo-kb": "independent kb"},
     }), encoding="utf-8")
     overrides = {
         "ERGO_PROJECT_ROOT": os.path.relpath(project, tmp_path) if relative_paths else str(project),
-        "ERGO_FRAMEWORK_ROOT": os.path.relpath(framework_checkout, project) if relative_paths else str(framework_checkout),
+        "JOHNNY_ROOT": os.path.relpath(johnny_checkout, project) if relative_paths else str(johnny_checkout),
         "ERGO_CONFIG_PATH": os.path.relpath(config, project) if relative_paths else str(config),
     }
 
@@ -181,18 +181,18 @@ def test_hook_accepts_explicit_paths_without_standard_project_layout(tmp_path, f
     assert result.returncode == 0, result.stderr
     assert "HOOK_CONTEXT" in result.stdout
     assert f"project_root: {project.resolve()}\n" in result.stdout
-    assert f"framework_root: {framework_checkout.resolve()}\n" in result.stdout
+    assert f"johnny_root: {johnny_checkout.resolve()}\n" in result.stdout
     assert f"config_path: {config.resolve()}\n" in result.stdout
     assert f"context_root.ergo-kb: {kb.resolve()}\n" in result.stdout
 
 
-def test_hook_uses_explicit_configuration_at_discovered_git_root(tmp_path, framework_checkout):
+def test_hook_uses_explicit_configuration_at_discovered_git_root(tmp_path, johnny_checkout):
     project = tmp_path / "target"
-    connect_project(project, framework_checkout)
+    connect_project(project, johnny_checkout)
     subprocess.run(["git", "init", "-q", str(project)], check=True)
     config = project / "custom.yaml"
-    config.write_text(json.dumps({"modules": [str(framework_checkout / "dot-agents/modules/sample")]}))
-    (project / ".agents/ergo.yaml").write_text("invalid: default must not be read\n")
+    config.write_text(json.dumps({"modules": [str(johnny_checkout.parent / "dot-agents/modules/sample")]}))
+    (project / ".agents/johnny.yaml").write_text("invalid: default must not be read\n")
     nested = project / "nested"
     nested.mkdir()
 
