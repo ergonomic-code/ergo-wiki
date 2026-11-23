@@ -15,7 +15,7 @@ sys.path.insert(0, str(FRAMEWORK / "src"))
 @pytest.fixture
 def installation(tmp_path):
     distribution = tmp_path / "shared checkout" / "dot-agents"
-    framework = distribution.parent / "johnny/framework/src"
+    framework = distribution.parent / "johnny/src"
     framework.mkdir(parents=True)
     for source in (FRAMEWORK / "src").glob("*.py"):
         shutil.copyfile(source, framework / source.name)
@@ -39,7 +39,7 @@ def run_hook(project, config):
     config_path = project / ".agents" / "ergo.yaml"
     config_path.write_text(config, encoding="utf-8")
     return subprocess.run(
-        [sys.executable, str(project / ".agents/ergo/johnny/framework/src/session_start.py"),
+        [sys.executable, str(project / ".agents/ergo/johnny/src/session_start.py"),
          "--config", str(config_path), "--project-root", str(project)],
         cwd=project.parent,
         capture_output=True, text=True,

@@ -2,6 +2,7 @@
 
 Компонент `framework` отвечает за загрузку [модулей](module-contract.md), перечисленных в [конфигурации проекта](configuration.md), в контекст агента.
 
+[Подключение к Codex](installation.md).
 Информация для разработчиков — в [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Требования к запуску загрузчика

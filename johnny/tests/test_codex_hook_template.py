@@ -8,17 +8,17 @@ import tomllib
 import pytest
 
 
-JOHNNY = Path(__file__).resolve().parents[2]
+JOHNNY = Path(__file__).resolve().parents[1]
 
 
 @pytest.fixture
 def framework_checkout(tmp_path):
     checkout = tmp_path / "shared checkout"
-    framework = checkout / "johnny/framework/src"
+    framework = checkout / "johnny/src"
     framework.mkdir(parents=True)
-    for source in (JOHNNY / "framework/src").glob("*.py"):
+    for source in (JOHNNY / "src").glob("*.py"):
         shutil.copyfile(source, framework / source.name)
-    shutil.copytree(JOHNNY / "framework/templates", framework.parent / "templates")
+    shutil.copytree(JOHNNY / "templates", framework.parent / "templates")
     module = checkout / "dot-agents/modules/sample"
     (module / "src").mkdir(parents=True)
     (module / "src/entrypoint.md").write_text("HOOK_CONTEXT\n", encoding="utf-8")
@@ -35,7 +35,7 @@ def connect_project(project, checkout, checkout_path=".agents/ergo"):
 
 
 def run_hook(cwd, checkout_path=".agents/ergo", overrides=None):
-    template = JOHNNY / "installer/templates/codex-hooks.toml.template"
+    template = JOHNNY / "templates/codex-hooks.toml.template"
     hook = tomllib.loads(template.read_text(encoding="utf-8"))
     handler = hook["hooks"]["SessionStart"][0]["hooks"][0]
     assert handler["additionalContextLimit"] == 0

@@ -5,7 +5,7 @@ import sys
 
 
 MODULE = Path(__file__).resolve().parents[1]
-FRAMEWORK = MODULE.parents[2] / "johnny/framework"
+JOHNNY = MODULE.parents[2] / "johnny"
 
 
 def test_start_hook_announces_module_then_task_loader_reads_target_project(tmp_path):
@@ -21,7 +21,7 @@ def test_start_hook_announces_module_then_task_loader_reads_target_project(tmp_p
     (task / "010-task-brief.md").write_text("TASK_BRIEF", encoding="utf-8")
 
     start = subprocess.run(
-        [sys.executable, str(FRAMEWORK / "src/session_start.py"), "--config", str(config), "--project-root", str(project)],
+        [sys.executable, str(JOHNNY / "src/session_start.py"), "--config", str(config), "--project-root", str(project)],
         cwd=tmp_path, capture_output=True, text=True,
     )
     context = subprocess.run(
