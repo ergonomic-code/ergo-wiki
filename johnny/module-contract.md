@@ -49,6 +49,6 @@
 
 ```yaml
 dependencies:
-  - ergo-code-core
-  - ergo-process
+  - coding-guidelines
+  - development-workflow
 ```

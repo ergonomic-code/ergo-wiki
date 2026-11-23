@@ -6,10 +6,10 @@ type = "command"
 additionalContextLimit = 0
 statusMessage = "Загрузка контекста Johnny"
 command = '''
-project_root=${ERGO_PROJECT_ROOT:-}
+project_root=${JOHNNY_PROJECT_ROOT:-}
 if [ -z "$project_root" ]; then
     if ! project_root=$(git rev-parse --show-toplevel 2>/dev/null); then
-        printf "%s\n" "Не удалось определить корень проекта через Git. Задайте ERGO_PROJECT_ROOT." >&2
+        printf "%s\n" "Не удалось определить корень проекта через Git. Задайте JOHNNY_PROJECT_ROOT." >&2
         exit 1
     fi
 fi
@@ -20,7 +20,7 @@ case "$johnny_root" in
     /*) ;;
     *) johnny_root="$project_root/$johnny_root" ;;
 esac
-config_path=${ERGO_CONFIG_PATH:-.agents/johnny.yaml}
+config_path=${JOHNNY_CONFIG_PATH:-.agents/johnny.yaml}
 
 python3 "$johnny_root/src/session_start.py" \
     --project-root "$project_root" --johnny-root "$johnny_root" --config "$config_path"

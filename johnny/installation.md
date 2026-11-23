@@ -22,9 +22,9 @@
 
 | Переменная окружения | Значение по умолчанию | Аргумент загрузчика |
 | --- | --- | --- |
-| `ERGO_PROJECT_ROOT` | Корень Git-репозитория. Если Git не определяет корень, переменную нужно задать явно. | `--project-root` |
+| `JOHNNY_PROJECT_ROOT` | Корень Git-репозитория. Если Git не определяет корень, переменную нужно задать явно. | `--project-root` |
 | `JOHNNY_ROOT` | `.agents/johnny` | `--johnny-root` |
-| `ERGO_CONFIG_PATH` | `.agents/johnny.yaml` | `--config` |
+| `JOHNNY_CONFIG_PATH` | `.agents/johnny.yaml` | `--config` |
 
 Правила разрешения относительных путей описаны в [требованиях к запуску загрузчика](README.md#требования-к-запуску-загрузчика).
 

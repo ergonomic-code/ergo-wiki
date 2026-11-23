@@ -191,7 +191,7 @@ def test_context_root_is_announced_without_rewriting_materials(installation, pat
     kb.mkdir()
     article = kb / "article.adoc"
     article.write_text("NESTED_CONTENT_NOT_LOADED", encoding="utf-8")
-    content = "Прочитай ergo-kb:article.adoc.\n"
+    content = "Прочитай reference:article.adoc.\n"
     module = add_module(distribution, "core", content)
     if path_kind == "absolute":
         root_path = str(kb)
@@ -202,19 +202,19 @@ def test_context_root_is_announced_without_rewriting_materials(installation, pat
         root_path = "kb-link"
 
     result = run_hook(project, json.dumps({
-        "modules": [str(module)], "context_roots": {"ergo-kb": root_path},
+        "modules": [str(module)], "context_roots": {"reference": root_path},
     }))
 
     assert result.returncode == 0, result.stderr
-    assert f"context_root.ergo-kb: {kb.resolve()}" in result.stdout
+    assert f"context_root.reference: {kb.resolve()}" in result.stdout
     assert content in result.stdout
     assert "NESTED_CONTENT_NOT_LOADED" not in result.stdout
     assert (module / "src/entrypoint.md").read_text() == content
 
 
 @pytest.mark.parametrize("roots", [
-    None, [], {"Bad": "."}, {"ergo-kb": ""}, {"ergo-kb": False},
-    {"ergo-kb": "missing"}, {"ergo-kb": "johnny.yaml"},
+    None, [], {"Bad": "."}, {"reference": ""}, {"reference": False},
+    {"reference": "missing"}, {"reference": "johnny.yaml"},
 ])
 def test_invalid_context_roots_fail_without_partial_output(installation, roots):
     distribution, project = installation
@@ -264,7 +264,7 @@ def test_default_paths_are_based_on_project_root_from_another_working_directory(
     assert f"johnny_root: {distribution.parent / 'johnny'}\n" in result.stdout
     assert f"config_path: {config.resolve()}\n" in result.stdout
     assert "CONTEXT" in result.stdout
-    assert "context_root.ergo-kb:" not in result.stdout
+    assert "context_root.reference:" not in result.stdout
 
 
 @pytest.mark.parametrize("relative_paths", [False, True])
@@ -276,7 +276,7 @@ def test_explicit_paths_override_defaults_without_relocating_named_roots(install
     kb.mkdir(parents=True)
     config = external / "custom.yaml"
     config.write_text(json.dumps({
-        "modules": [str(module)], "context_roots": {"ergo-kb": "independent kb"},
+        "modules": [str(module)], "context_roots": {"reference": "independent kb"},
     }), encoding="utf-8")
     (project / ".agents/johnny.yaml").write_text("invalid: default must not be read\n")
     checkout_path = distribution.parent / "johnny"
@@ -293,7 +293,7 @@ def test_explicit_paths_override_defaults_without_relocating_named_roots(install
     assert f"project_root: {project.resolve()}\n" in result.stdout
     assert f"johnny_root: {checkout_path.resolve()}\n" in result.stdout
     assert f"config_path: {config.resolve()}\n" in result.stdout
-    assert f"context_root.ergo-kb: {kb.resolve()}\n" in result.stdout
+    assert f"context_root.reference: {kb.resolve()}\n" in result.stdout
     assert "CONTEXT" in result.stdout
 
 
@@ -342,7 +342,7 @@ def test_configuration_is_read_once(installation, monkeypatch):
 @pytest.mark.parametrize("roots_config", [{}, {"context_roots": {}}])
 def test_missing_root_instruction_is_present_without_configured_roots(installation, roots_config):
     distribution, project = installation
-    content = "Прочитай ergo-kb:production-code/ergo-code-imperatives.adoc."
+    content = "Прочитай reference:guides/style.md."
     module = add_module(distribution, "core", content)
 
     result = run_hook(project, json.dumps({"modules": [str(module)], **roots_config}))
@@ -356,18 +356,18 @@ def test_configuration_spec_preserves_declared_paths_without_filesystem_access(t
     from project_configuration import parse_project_configuration, ProjectConfigurationSpec
 
     config = parse_project_configuration(
-        "modules: [missing-module]\ncontext_roots: {ergo-kb: missing-kb}\n",
+        "modules: [missing-module]\ncontext_roots: {reference: missing-kb}\n",
         tmp_path / "johnny.yaml",
     )
 
     assert config == ProjectConfigurationSpec(
-        ("missing-module",), (("ergo-kb", "missing-kb"),),
+        ("missing-module",), (("reference", "missing-kb"),),
     )
 
 
 @pytest.mark.parametrize("document", [
     "modules: &modules [*modules]",
-    "modules: []\ncontext_roots: &roots {ergo-kb: *roots}",
+    "modules: []\ncontext_roots: &roots {reference: *roots}",
 ])
 def test_recursive_yaml_is_rejected_as_invalid_configuration(installation, document):
     _, project = installation

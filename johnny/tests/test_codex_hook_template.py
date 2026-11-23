@@ -41,7 +41,7 @@ def run_hook(cwd, checkout_path=".agents/johnny", overrides=None):
     assert handler["additionalContextLimit"] == 0
     command = handler["command"]
     env = {key: value for key, value in os.environ.items() if key not in {
-        "ERGO_PROJECT_ROOT", "JOHNNY_ROOT", "ERGO_CONFIG_PATH",
+        "JOHNNY_PROJECT_ROOT", "JOHNNY_ROOT", "JOHNNY_CONFIG_PATH",
     }}
     if checkout_path != ".agents/johnny":
         env["JOHNNY_ROOT"] = checkout_path
@@ -66,7 +66,7 @@ def test_hook_loads_project_from_root_or_nested_directory(
     cwd = project / "nested/deeper" if nested else project
     cwd.mkdir(parents=True, exist_ok=True)
 
-    overrides = {} if with_git else {"ERGO_PROJECT_ROOT": str(project)}
+    overrides = {} if with_git else {"JOHNNY_PROJECT_ROOT": str(project)}
     result = run_hook(cwd, checkout_path, overrides=overrides)
 
     assert result.returncode == 0, result.stderr
@@ -88,7 +88,7 @@ def test_explicit_project_root_overrides_git_root(tmp_path, johnny_checkout, exp
     nested = inner / "nested"
     nested.mkdir()
 
-    overrides = {"ERGO_PROJECT_ROOT": str(inner)} if explicit_root else {}
+    overrides = {"JOHNNY_PROJECT_ROOT": str(inner)} if explicit_root else {}
     result = run_hook(nested, overrides=overrides)
 
     assert result.returncode == 0, result.stderr
@@ -125,7 +125,7 @@ def test_project_root_is_not_inferred_from_configuration(tmp_path, johnny_checko
 
     assert result.returncode != 0
     assert result.stdout == ""
-    assert "ERGO_PROJECT_ROOT" in result.stderr
+    assert "JOHNNY_PROJECT_ROOT" in result.stderr
 
 
 def test_configuration_symlink_preserves_target_project_root(tmp_path, johnny_checkout):
@@ -137,7 +137,7 @@ def test_configuration_symlink_preserves_target_project_root(tmp_path, johnny_ch
     config.unlink()
     config.symlink_to(shared_config)
 
-    result = run_hook(project, overrides={"ERGO_PROJECT_ROOT": str(project)})
+    result = run_hook(project, overrides={"JOHNNY_PROJECT_ROOT": str(project)})
 
     assert result.returncode == 0, result.stderr
     assert "HOOK_CONTEXT" in result.stdout
@@ -152,7 +152,7 @@ def test_invalid_configuration_of_explicit_project_does_not_load_parent_project(
     connect_project(inner, johnny_checkout)
     (inner / ".agents/johnny.yaml").write_text("invalid: true\n", encoding="utf-8")
 
-    result = run_hook(inner, overrides={"ERGO_PROJECT_ROOT": str(inner)})
+    result = run_hook(inner, overrides={"JOHNNY_PROJECT_ROOT": str(inner)})
 
     assert result.returncode != 0
     assert result.stdout == ""
@@ -168,12 +168,12 @@ def test_hook_accepts_explicit_paths_without_standard_project_layout(tmp_path, j
     kb.mkdir()
     config.write_text(json.dumps({
         "modules": [str(johnny_checkout.parent / "dot-agents/modules/sample")],
-        "context_roots": {"ergo-kb": "independent kb"},
+        "context_roots": {"reference": "independent kb"},
     }), encoding="utf-8")
     overrides = {
-        "ERGO_PROJECT_ROOT": os.path.relpath(project, tmp_path) if relative_paths else str(project),
+        "JOHNNY_PROJECT_ROOT": os.path.relpath(project, tmp_path) if relative_paths else str(project),
         "JOHNNY_ROOT": os.path.relpath(johnny_checkout, project) if relative_paths else str(johnny_checkout),
-        "ERGO_CONFIG_PATH": os.path.relpath(config, project) if relative_paths else str(config),
+        "JOHNNY_CONFIG_PATH": os.path.relpath(config, project) if relative_paths else str(config),
     }
 
     result = run_hook(tmp_path, overrides=overrides)
@@ -183,7 +183,7 @@ def test_hook_accepts_explicit_paths_without_standard_project_layout(tmp_path, j
     assert f"project_root: {project.resolve()}\n" in result.stdout
     assert f"johnny_root: {johnny_checkout.resolve()}\n" in result.stdout
     assert f"config_path: {config.resolve()}\n" in result.stdout
-    assert f"context_root.ergo-kb: {kb.resolve()}\n" in result.stdout
+    assert f"context_root.reference: {kb.resolve()}\n" in result.stdout
 
 
 def test_hook_uses_explicit_configuration_at_discovered_git_root(tmp_path, johnny_checkout):
@@ -196,7 +196,7 @@ def test_hook_uses_explicit_configuration_at_discovered_git_root(tmp_path, johnn
     nested = project / "nested"
     nested.mkdir()
 
-    result = run_hook(nested, overrides={"ERGO_CONFIG_PATH": "custom.yaml"})
+    result = run_hook(nested, overrides={"JOHNNY_CONFIG_PATH": "custom.yaml"})
 
     assert result.returncode == 0, result.stderr
     assert f"project_root: {project.resolve()}\n" in result.stdout

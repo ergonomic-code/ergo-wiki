@@ -3,11 +3,11 @@
 Конфигурация определяет, как Johnny работает в конкретном проекте.
 Настройки хранятся в YAML-файле `.agents/johnny.yaml`.
 
-В примере ниже подключён [модуль](module-contract.md) `ergo-code-core` и задан [именованный корень контекста](README.md#именованные-корни) `reference`:
+В примере ниже подключён [модуль](module-contract.md) `coding-guidelines` и задан [именованный корень контекста](README.md#именованные-корни) `reference`:
 
 ```yaml
 modules:
-  - ../dot-agents/modules/ergo-code-core
+  - ../modules/coding-guidelines
 context_roots:
   reference: ../reference
 ```
