@@ -5,5 +5,5 @@
 Из корня репозитория:
 
 ```bash
-python3 -m pytest -q dot-agents/modules/task-work-dir/tests johnny
+python3 -m pytest -q ergocode-ai/modules/task-work-dir/tests johnny
 ```

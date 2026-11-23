@@ -1,5 +1,5 @@
 context_roots:
   ergo-kb: ../kb
 modules:
-  - ../dot-agents/modules/ergo-code-core
-  - ../dot-agents/modules/task-work-dir
+  - ../ergocode-ai/modules/ergo-code-core
+  - ../ergocode-ai/modules/task-work-dir

@@ -14,7 +14,7 @@ sys.path.insert(0, str(JOHNNY / "src"))
 
 @pytest.fixture
 def installation(tmp_path):
-    distribution = tmp_path / "shared checkout" / "dot-agents"
+    distribution = tmp_path / "shared checkout" / "johnny"
     installed_src = distribution.parent / "johnny/src"
     installed_src.mkdir(parents=True)
     for source in (JOHNNY / "src").glob("*.py"):

@@ -19,7 +19,7 @@ def johnny_checkout(tmp_path):
     for source in (JOHNNY / "src").glob("*.py"):
         shutil.copyfile(source, installed_src / source.name)
     shutil.copytree(JOHNNY / "templates", installed_src.parent / "templates")
-    module = checkout.parent / "dot-agents/modules/sample"
+    module = checkout.parent / "modules/sample"
     (module / "src").mkdir(parents=True)
     (module / "src/entrypoint.md").write_text("HOOK_CONTEXT\n", encoding="utf-8")
     return checkout
@@ -29,7 +29,7 @@ def connect_project(project, checkout, checkout_path=".agents/johnny"):
     (project / ".agents").mkdir(parents=True)
     (project / checkout_path).symlink_to(checkout, target_is_directory=True)
     (project / ".agents/johnny.yaml").write_text(
-        json.dumps({"modules": [str(checkout.parent / "dot-agents/modules/sample")]}),
+        json.dumps({"modules": [str(checkout.parent / "modules/sample")]}),
         encoding="utf-8",
     )
 
@@ -71,7 +71,7 @@ def test_hook_loads_project_from_root_or_nested_directory(
 
     assert result.returncode == 0, result.stderr
     assert "HOOK_CONTEXT" in result.stdout
-    assert str(johnny_checkout.parent / "dot-agents/modules/sample/src/entrypoint.md") in result.stdout
+    assert str(johnny_checkout.parent / "modules/sample/src/entrypoint.md") in result.stdout
     assert result.stdout.count(f"project_root: {project.resolve()}\n") == 1
     assert result.stdout.count(f"johnny_root: {johnny_checkout.resolve()}\n") == 1
     assert result.stdout.count(f"config_path: {(project / '.agents/johnny.yaml').resolve()}\n") == 1
@@ -132,7 +132,7 @@ def test_configuration_symlink_preserves_target_project_root(tmp_path, johnny_ch
     project = tmp_path / "target"
     connect_project(project, johnny_checkout)
     shared_config = johnny_checkout.parent / "johnny.yaml"
-    shared_config.write_text(json.dumps({"modules": ["dot-agents/modules/sample"]}))
+    shared_config.write_text(json.dumps({"modules": ["modules/sample"]}))
     config = project / ".agents/johnny.yaml"
     config.unlink()
     config.symlink_to(shared_config)
@@ -167,7 +167,7 @@ def test_hook_accepts_explicit_paths_without_standard_project_layout(tmp_path, j
     kb = tmp_path / "independent kb"
     kb.mkdir()
     config.write_text(json.dumps({
-        "modules": [str(johnny_checkout.parent / "dot-agents/modules/sample")],
+        "modules": [str(johnny_checkout.parent / "modules/sample")],
         "context_roots": {"reference": "independent kb"},
     }), encoding="utf-8")
     overrides = {
@@ -191,7 +191,7 @@ def test_hook_uses_explicit_configuration_at_discovered_git_root(tmp_path, johnn
     connect_project(project, johnny_checkout)
     subprocess.run(["git", "init", "-q", str(project)], check=True)
     config = project / "custom.yaml"
-    config.write_text(json.dumps({"modules": [str(johnny_checkout.parent / "dot-agents/modules/sample")]}))
+    config.write_text(json.dumps({"modules": [str(johnny_checkout.parent / "modules/sample")]}))
     (project / ".agents/johnny.yaml").write_text("invalid: default must not be read\n")
     nested = project / "nested"
     nested.mkdir()
