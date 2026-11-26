@@ -20,6 +20,8 @@ def installation(tmp_path):
     for source in (JOHNNY / "src").glob("*.py"):
         shutil.copyfile(source, installed_src / source.name)
     shutil.copytree(JOHNNY / "templates", installed_src.parent / "templates")
+    shutil.copytree(JOHNNY / "docs", distribution / "docs")
+    shutil.copytree(JOHNNY / "agent-context", distribution / "agent-context")
     (distribution / "modules").mkdir(parents=True)
     project = tmp_path / "target project"
     (project / ".agents").mkdir(parents=True)
@@ -62,8 +64,11 @@ def test_selected_entrypoints_load_through_symlink_without_executing_modules(ins
 
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
-    assert base_text in result.stdout
-    assert process_text in result.stdout
+    for module, content in ((process, process_text), (base, base_text)):
+        assert (
+            f"---\n\nНачало модуля: {module.name}\nИсточник: {module / 'src/entrypoint.md'}\n\n"
+            f"{content}\n\nКонец модуля: {module.name}"
+        ) in result.stdout
     assert result.stdout.count(f"project_root: {project.resolve()}\n") == 1
     assert result.stdout.count(f"johnny_root: {distribution.parent / 'johnny'}\n") == 1
     assert result.stdout.count(f"config_path: {(project / '.agents/johnny.yaml').resolve()}\n") == 1
@@ -99,9 +104,9 @@ def test_later_entrypoint_failure_leaves_stdout_empty(installation, broken):
 
 
 @pytest.mark.parametrize("config", [
-    "", "{}", "[]", "modules: [", "modules: null", "modules: base",
+    "", "[]", "modules: [", "modules: null", "modules: base",
     'modules: [" "]', "modules: [false]",
-    "modules: [base, base]", "modules: []\nsettings: {}",
+    "modules: [base, base]",
 ])
 def test_invalid_configuration_produces_no_context(installation, config):
     _, project = installation
@@ -112,20 +117,34 @@ def test_invalid_configuration_produces_no_context(installation, config):
     assert "Traceback" not in result.stderr
 
 
-def test_empty_selection_includes_protocol_and_configured_paths(installation):
+def test_unknown_configuration_fields_do_not_change_context(installation):
+    _, project = installation
+    expected = run_hook(project, "{}")
+    result = run_hook(project, "settings: {theme: dark}")
+    assert expected.returncode == result.returncode == 0
+    assert result.stdout == expected.stdout
+
+
+@pytest.mark.parametrize("config", [
+    "modules: []\ncontext_roots: {reference: ..}",
+    "context_roots: {reference: ..}",
+])
+def test_empty_selection_includes_protocol_and_configured_paths(installation, config):
     distribution, project = installation
     add_module(distribution, "unused", "UNSELECTED_CONTEXT")
 
-    result = run_hook(project, "modules: []\ncontext_roots:\n  reference: ..\n")
+    result = run_hook(project, config)
 
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
-    assert "## Правила разрешения путей" in result.stdout
+    assert "Относительные пути в каждом материале разрешай относительно файла, в котором они указаны." in result.stdout
+    assert f"({distribution}/docs/johnny.md#именованные-корни)" in result.stdout
     lines = result.stdout.splitlines()
     assert f"project_root: {project.resolve()}" in lines
     assert f"johnny_root: {distribution.parent / 'johnny'}" in lines
     assert f"config_path: {(project / '.agents/johnny.yaml').resolve()}" in lines
     assert f"context_root.reference: {project.resolve()}" in lines
+    assert "## Инструкции модулей" not in lines
     assert "Начало модуля:" not in result.stdout
     assert "UNSELECTED_CONTEXT" not in result.stdout
 
@@ -340,7 +359,7 @@ def test_configuration_is_read_once(installation, monkeypatch):
 
 
 @pytest.mark.parametrize("roots_config", [{}, {"context_roots": {}}])
-def test_missing_root_instruction_is_present_without_configured_roots(installation, roots_config):
+def test_named_root_rule_precedes_modules_without_configured_roots(installation, roots_config):
     distribution, project = installation
     content = "Прочитай reference:guides/style.md."
     module = add_module(distribution, "core", content)
@@ -348,8 +367,10 @@ def test_missing_root_instruction_is_present_without_configured_roots(installati
     result = run_hook(project, json.dumps({"modules": [str(module)], **roots_config}))
 
     assert result.returncode == 0, result.stderr
-    assert content in result.stdout
-    assert "Если используемый именованный корень не объявлен, сообщи об этом и остановись" in result.stdout
+    protocol, entrypoint = result.stdout.split("## Инструкции модулей\n\n")
+    assert "Если используемый именованный корень не объявлен, сообщи об этом и остановись" in protocol
+    assert "---\n\nНачало модуля: core\n" in entrypoint
+    assert content in entrypoint
 
 
 def test_configuration_spec_preserves_declared_paths_without_filesystem_access(tmp_path):

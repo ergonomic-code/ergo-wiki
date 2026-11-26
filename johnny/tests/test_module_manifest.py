@@ -11,17 +11,22 @@ from context_document import ContextError
 from module_manifest import module_dependencies
 
 
-@pytest.mark.parametrize("dependencies", [[], ["base", "task-workdir"]])
-def test_manifest_exposes_dependencies_to_installer(tmp_path, dependencies):
+@pytest.mark.parametrize(("manifest", "expected"), [
+    ({}, ()),
+    ({"dependencies": []}, ()),
+    ({"init": "command"}, ()),
+    ({"init": "command", "dependencies": ["base"]}, ("base",)),
+    ({"dependencies": ["base", "task-workdir"]}, ("base", "task-workdir")),
+])
+def test_manifest_exposes_dependencies_to_installer(tmp_path, manifest, expected):
     (tmp_path / "module.yaml").write_text(
-        json.dumps({"dependencies": dependencies}), encoding="utf-8",
+        json.dumps(manifest), encoding="utf-8",
     )
-    assert module_dependencies(tmp_path) == tuple(dependencies)
+    assert module_dependencies(tmp_path) == expected
 
 
 @pytest.mark.parametrize("manifest", [
     "dependencies: null", "dependencies: [../outside]", "dependencies: [base, base]",
-    "dependencies: []\ninit: command", "{}",
 ])
 def test_invalid_manifest_is_rejected(tmp_path, manifest):
     (tmp_path / "module.yaml").write_text(manifest, encoding="utf-8")

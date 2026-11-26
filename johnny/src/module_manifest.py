@@ -26,9 +26,7 @@ def parse_dependencies(text: str, path: Path) -> tuple[str, ...]:
         raise ContextError(f"Некорректный YAML в {path}: {error}") from error
     if not isinstance(data, dict):
         raise ContextError(f"{path}: ожидается YAML-объект")
-    if set(data) != {"dependencies"}:
-        raise ContextError(f"{path}: ожидается единственное поле dependencies")
-    values = data["dependencies"]
+    values = data.get("dependencies", [])
     if not isinstance(values, list) or not all(is_nonempty_string_without_nul(value) for value in values):
         raise ContextError(f"{path}: dependencies должен быть списком непустых строк")
     dependencies = tuple(values)

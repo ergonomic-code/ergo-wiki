@@ -38,9 +38,7 @@ def parse_project_configuration(text: str, path: Path) -> ProjectConfigurationSp
         raise ContextError(f"Некорректный YAML в {path}: {error}") from error
     if not isinstance(data, dict):
         raise ContextError(f"{path}: ожидается YAML-объект")
-    if "modules" not in data or set(data) - {"modules", "context_roots"}:
-        raise ContextError(f"{path}: ожидаются modules и необязательное context_roots")
-    module_values = data["modules"]
+    module_values = data.get("modules", [])
     if not isinstance(module_values, list) or not all(
         is_nonempty_string_without_nul(value) for value in module_values
     ):

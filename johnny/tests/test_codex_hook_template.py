@@ -19,6 +19,8 @@ def johnny_checkout(tmp_path):
     for source in (JOHNNY / "src").glob("*.py"):
         shutil.copyfile(source, installed_src / source.name)
     shutil.copytree(JOHNNY / "templates", installed_src.parent / "templates")
+    shutil.copytree(JOHNNY / "docs", checkout / "docs")
+    shutil.copytree(JOHNNY / "agent-context", checkout / "agent-context")
     module = checkout.parent / "modules/sample"
     (module / "src").mkdir(parents=True)
     (module / "src/entrypoint.md").write_text("HOOK_CONTEXT\n", encoding="utf-8")
@@ -150,7 +152,7 @@ def test_invalid_configuration_of_explicit_project_does_not_load_parent_project(
     connect_project(outer, johnny_checkout)
     inner = outer / "inner"
     connect_project(inner, johnny_checkout)
-    (inner / ".agents/johnny.yaml").write_text("invalid: true\n", encoding="utf-8")
+    (inner / ".agents/johnny.yaml").write_text("modules: null\n", encoding="utf-8")
 
     result = run_hook(inner, overrides={"JOHNNY_PROJECT_ROOT": str(inner)})
 
