@@ -5,6 +5,7 @@ Johnny — это инфраструктура для создания и исп
 
 ## Документация
 
+- [Основные понятия и возможности Johnny](docs/johnny.md).
 - [Установка](docs/installation.md).
 - [Конфигурация проекта](docs/configuration.md).
 - [Устройство модулей](docs/modules.md).

@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path
 import sys
 
-from resolve_task import resolve_task
+from .resolve_task import resolve_task
 
 
 NO_TASK_CONTEXT = "# Контекст активной задачи\n\nActive task: none\n"

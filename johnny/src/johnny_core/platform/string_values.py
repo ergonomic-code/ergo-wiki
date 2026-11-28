@@ -2,7 +2,7 @@
 
 from pathlib import Path
 
-from context_document import ContextError
+from johnny_core.platform.context_document import ContextError
 
 
 def is_nonempty_string_without_nul(value: object) -> bool:

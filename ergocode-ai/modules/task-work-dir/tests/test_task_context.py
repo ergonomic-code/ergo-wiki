@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -17,8 +18,9 @@ def make_task(project, name, brief="Требуется экспорт событ
 
 def load_context(project, prompt):
     return subprocess.run(
-        [sys.executable, str(MODULE / "src/scripts/load_task_context.py"),
+        [sys.executable, "-m", "task_work_dir.load_task_context",
          "--project-root", str(project)],
+        env=dict(os.environ, PYTHONPATH=str(MODULE / "src")),
         input=prompt, cwd=project.parent, capture_output=True, text=True,
     )
 

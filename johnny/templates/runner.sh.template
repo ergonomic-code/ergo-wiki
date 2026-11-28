@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+export JOHNNY_PROJECT_ROOT={project_root}
+export JOHNNY_ROOT={johnny_root}
+export JOHNNY_CONFIG_PATH={config_path}
+export JOHNNY_RUNNER="$0"
+exec python3 "$JOHNNY_ROOT/src" "$@"

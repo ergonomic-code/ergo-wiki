@@ -13,15 +13,5 @@ if [ -z "$project_root" ]; then
         exit 1
     fi
 fi
-project_root=$(cd -- "$project_root" && pwd -P) || exit 1
-
-johnny_root=${JOHNNY_ROOT:-.agents/johnny}
-case "$johnny_root" in
-    /*) ;;
-    *) johnny_root="$project_root/$johnny_root" ;;
-esac
-config_path=${JOHNNY_CONFIG_PATH:-.agents/johnny.yaml}
-
-python3 "$johnny_root/src/session_start.py" \
-    --project-root "$project_root" --johnny-root "$johnny_root" --config "$config_path"
+exec "$project_root/.agents/bin/johnny" johnny:session-start
 '''

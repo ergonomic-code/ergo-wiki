@@ -16,9 +16,7 @@ sys.path.insert(0, str(JOHNNY / "src"))
 def installation(tmp_path):
     distribution = tmp_path / "shared checkout" / "johnny"
     installed_src = distribution.parent / "johnny/src"
-    installed_src.mkdir(parents=True)
-    for source in (JOHNNY / "src").glob("*.py"):
-        shutil.copyfile(source, installed_src / source.name)
+    shutil.copytree(JOHNNY / "src", installed_src, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(JOHNNY / "templates", installed_src.parent / "templates")
     shutil.copytree(JOHNNY / "docs", distribution / "docs")
     shutil.copytree(JOHNNY / "agent-context", distribution / "agent-context")
@@ -42,18 +40,21 @@ def run_hook(project, config):
     config_path = project / ".agents" / "johnny.yaml"
     config_path.write_text(config, encoding="utf-8")
     return subprocess.run(
-        [sys.executable, str(project / ".agents/johnny/src/session_start.py"),
-         "--config", str(config_path), "--project-root", str(project)],
+        [sys.executable, str(project / ".agents/johnny/src"), "johnny:session-start",
+         "--config", str(config_path), "--runner", project / ".agents/bin/johnny", "--project-root", str(project)],
         cwd=project.parent,
         capture_output=True, text=True,
     )
 
 
-def test_selected_entrypoints_load_through_symlink_without_executing_modules(installation):
+@pytest.mark.parametrize("base_has_manifest", [True, False])
+def test_selected_entrypoints_load_through_symlink_without_executing_modules(installation, base_has_manifest):
     distribution, project = installation
     base_text = "# Основа\n\nПрочитай docs/rules.md.\n"
     process_text = "# Процесс\n\nЗапусти scripts/context.py со стартовым промптом.\n"
     base = add_module(distribution, "base", base_text)
+    if not base_has_manifest:
+        (base / "module.yaml").unlink()
     process = add_module(distribution, "process", process_text)
     (process / "module.yaml").write_text("dependencies: [base]\n", encoding="utf-8")
     (process / "src/scripts").mkdir()
@@ -257,7 +258,7 @@ def test_context_roots_are_relative_to_resolved_configuration(installation):
     alias.symlink_to(config)
 
     result = subprocess.run(
-        [sys.executable, str(JOHNNY / "src/session_start.py"), "--config", str(alias), "--project-root", str(project)],
+        [sys.executable, str(JOHNNY / "src"), "johnny:session-start", "--config", str(alias), "--runner", project / ".agents/bin/johnny", "--project-root", str(project)],
         cwd=project.parent, capture_output=True, text=True,
     )
 
@@ -274,7 +275,7 @@ def test_default_paths_are_based_on_project_root_from_another_working_directory(
     config.write_text(json.dumps({"modules": [str(module)]}), encoding="utf-8")
 
     result = subprocess.run(
-        [sys.executable, str(JOHNNY / "src/session_start.py"), "--project-root", str(project)],
+        [sys.executable, str(JOHNNY / "src"), "johnny:session-start", "--runner", project / ".agents/bin/johnny", "--project-root", str(project)],
         cwd=project.parent, capture_output=True, text=True,
     )
 
@@ -303,7 +304,7 @@ def test_explicit_paths_override_defaults_without_relocating_named_roots(install
     checkout_arg = os.path.relpath(checkout_path, project) if relative_paths else str(checkout_path)
 
     result = subprocess.run(
-        [sys.executable, str(JOHNNY / "src/session_start.py"), "--project-root", str(project),
+        [sys.executable, str(JOHNNY / "src"), "johnny:session-start", "--runner", project / ".agents/bin/johnny", "--project-root", str(project),
          "--config", config_arg, "--johnny-root", checkout_arg],
         cwd=tmp_path, capture_output=True, text=True,
     )
@@ -322,7 +323,7 @@ def test_missing_explicit_configuration_does_not_fall_back_to_default(installati
     (project / ".agents/johnny.yaml").write_text(json.dumps({"modules": [str(module)]}))
 
     result = subprocess.run(
-        [sys.executable, str(JOHNNY / "src/session_start.py"), "--project-root", str(project),
+        [sys.executable, str(JOHNNY / "src"), "johnny:session-start", "--runner", project / ".agents/bin/johnny", "--project-root", str(project),
          "--config", "missing.yaml"],
         cwd=project.parent, capture_output=True, text=True,
     )
@@ -334,8 +335,8 @@ def test_missing_explicit_configuration_does_not_fall_back_to_default(installati
 
 
 def test_configuration_is_read_once(installation, monkeypatch):
-    import project_configuration
-    from session_start import load_context
+    from johnny_core.project_conf import configuration
+    from johnny_core.loader.session_start import load_context
 
     distribution, project = installation
     module = add_module(distribution, "core", "CONTEXT")
@@ -343,15 +344,15 @@ def test_configuration_is_read_once(installation, monkeypatch):
     config.write_text(json.dumps({
         "modules": [str(module)], "context_roots": {"shared": "."},
     }), encoding="utf-8")
-    original_read_text = project_configuration.read_text
+    original_read_text = configuration.read_text
     reads = []
 
     def record_read(path):
         reads.append(path)
         return original_read_text(path)
 
-    monkeypatch.setattr(project_configuration, "read_text", record_read)
-    context = load_context(project, config)
+    monkeypatch.setattr(configuration, "read_text", record_read)
+    context = load_context(project, runner=project / ".agents/bin/johnny")
 
     assert reads == [config.resolve()]
     assert "CONTEXT" in context
@@ -374,7 +375,7 @@ def test_named_root_rule_precedes_modules_without_configured_roots(installation,
 
 
 def test_configuration_spec_preserves_declared_paths_without_filesystem_access(tmp_path):
-    from project_configuration import parse_project_configuration, ProjectConfigurationSpec
+    from johnny_core.project_conf.configuration import parse_project_configuration, ProjectConfigurationSpec
 
     config = parse_project_configuration(
         "modules: [missing-module]\ncontext_roots: {reference: missing-kb}\n",

@@ -6,8 +6,8 @@ import re
 
 import yaml
 
-from context_document import ContextError, read_text
-from string_values import is_nonempty_string_without_nul, validate_unique_strings
+from johnny_core.platform.context_document import ContextError, read_text
+from johnny_core.platform.string_values import is_nonempty_string_without_nul, validate_unique_strings
 
 
 CONTEXT_ROOT_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
