@@ -68,3 +68,5 @@ target = 'static'
 
 [markup.asciidocExt.attributes]
 relfilesuffix = '.adoc'
+source-highlighter = 'rouge'
+rouge-css = 'class'

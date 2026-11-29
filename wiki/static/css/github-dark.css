@@ -1,0 +1,85 @@
+/* Палитра github.dark из Rouge. */
+pre.rouge.highlight {
+  color: #c9d1d9;
+  background-color: #161b22;
+}
+
+pre.rouge.highlight :is(.k, .kd, .kn, .kp, .kr, .kt, .kv) {
+  color: #ff7b72;
+}
+
+pre.rouge.highlight :is(.nb, .nc, .no, .nn) {
+  color: #ffa657;
+}
+
+pre.rouge.highlight :is(.sr, .na, .nt) {
+  color: #7ee787;
+}
+
+pre.rouge.highlight :is(
+  .kc, .l, .ld, .m, .mb, .mf, .mh, .mi, .il, .mo, .mx, .sb, .bp, .ne, .nl,
+  .py, .nv, .vc, .vg, .vi, .vm, .o, .ow, .gh, .gu
+) {
+  color: #79c0ff;
+}
+
+pre.rouge.highlight :is(.s, .sa, .sc, .dl, .sd, .s2, .se, .sh, .sx, .s1, .ss) {
+  color: #a5d6ff;
+}
+
+pre.rouge.highlight :is(.nd, .nf, .fm) {
+  color: #d2a8ff;
+}
+
+pre.rouge.highlight :is(.c, .ch, .cd, .cm, .cp, .cpf, .c1, .cs, .gl, .gt) {
+  color: #8b949e;
+}
+
+pre.rouge.highlight .c1 {
+  color: #ffdcd7;
+  background-color: #402626;
+}
+
+pre.rouge.highlight .gd {
+  color: #ffdcd7;
+  background-color: #67060c;
+}
+
+pre.rouge.highlight .gi {
+  color: #aff5b4;
+  background-color: #033a16;
+}
+
+pre.rouge.highlight .gr {
+  color: #f0f6fc;
+}
+
+pre.rouge.highlight .err {
+  color: #f0f6fc;
+  background-color: #8e1519;
+}
+
+pre.rouge.highlight :is(.gh, .gu, .gs, .ges) {
+  font-weight: bold;
+}
+
+pre.rouge.highlight :is(.ge, .ges) {
+  font-style: italic;
+}
+
+pre.rouge.highlight .hll {
+  display: block;
+  background-color: #30363d;
+}
+
+pre.rouge.highlight .hll * {
+  background-color: initial;
+}
+
+pre.rouge.highlight table td {
+  padding: 5px;
+}
+
+pre.rouge.highlight table pre {
+  margin: 0;
+}
