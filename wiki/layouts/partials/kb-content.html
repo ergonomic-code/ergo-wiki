@@ -23,7 +23,11 @@
             {{- errorf "Неразрешённая ссылка %s в %s" $value $page.File.Path -}}
           {{- end -}}
         {{- else -}}
-          {{- $url = relURL (strings.TrimPrefix "/" $source) -}}
+          {{- with resources.Get (path.Join "diagrams" $source) -}}
+            {{- $url = partialCached "diagram-url" . .Name -}}
+          {{- else -}}
+            {{- $url = relURL (strings.TrimPrefix "/" $source) -}}
+          {{- end -}}
         {{- end -}}
         {{- $updated = replace $updated $attr (replace $attr $value (printf "%s%s" $url $fragment)) -}}
       {{- end -}}

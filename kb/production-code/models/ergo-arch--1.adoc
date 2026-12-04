@@ -22,28 +22,36 @@ bookHidden: true
 == Визуализации
 
 .Вариант визуализации №1
-image::efa1.drawio.svg[]
+[.adaptive-diagram]
+image::efa1.drawio.svg[Вариант визуализации №1,link={imagesdir}/efa1.drawio.svg]
 
 .Вариант визуализации №2
-image::efa2.drawio.svg[]
+[.adaptive-diagram]
+image::efa2.drawio.svg[Вариант визуализации №2,link={imagesdir}/efa2.drawio.svg]
 
 .Вариант визуализации №3
-image::efa3.drawio.svg[]
+[.adaptive-diagram]
+image::efa3.drawio.svg[Вариант визуализации №3,link={imagesdir}/efa3.drawio.svg]
 
 .Вариант визуализации №4
-image::efa4.drawio.svg[]
+[.adaptive-diagram]
+image::efa4.drawio.svg[Вариант визуализации №4,link={imagesdir}/efa4.drawio.svg]
 
 .Вариант визуализации №5
-image::efa5.drawio.svg[]
+[.adaptive-diagram]
+image::efa5.drawio.svg[Вариант визуализации №5,link={imagesdir}/efa5.drawio.svg]
 
 .Вариант визуализации №6
-image::efa6.drawio.svg[]
+[.adaptive-diagram]
+image::efa6.drawio.svg[Вариант визуализации №6,link={imagesdir}/efa6.drawio.svg]
 
 .Вариант визуализации №7
-image::efa7.drawio.svg[]
+[.adaptive-diagram]
+image::efa7.drawio.svg[Вариант визуализации №7,link={imagesdir}/efa7.drawio.svg]
 
 .Вариант визуализации №8
-image::efa8.jpg[]
+[.adaptive-diagram]
+image::efa8.jpg[Вариант визуализации №8,link={imagesdir}/efa8.jpg]
 
 == Черновик описания
 

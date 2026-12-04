@@ -67,7 +67,8 @@ _способ быстро создавать кодовые базы, кото�
 В том же https://www.youtube.com/watch?v=wq9LBouRULs&list=PLVe-2wcL84b80nQ0KGik2CJ_H9G6DRc5d&index=5[докладе] и его https://azhidkov.pro/posts/24/11/structured-design/#_%D0%BA%D0%B5%D0%B9%D1%81_2_project_daniel[расшифровке] я также рассказываю о реинжиниринге модуля маршрутизации чат-центра Threads (сейчас — edna.chatcenter).
 В результате реинжиниринга производительность модуля выросла в 300 раз, а код реализации превратился из спагетти-кода в аккуратное дерево:
 
-image::threads-reengineering.png[link={imagesdir}/threads-reengineering.png]
+[.adaptive-diagram]
+image::threads-reengineering.png[Граф вызовов до и после реинжиниринга,link={imagesdir}/threads-reengineering.png]
 
 В докладе https://youtu.be/7u7LGhXlpcE?t=1352[Рациональный подход к декомпозиции систем на модули или микросервисы] на JPoint '23 и link:https://azhidkov.pro/posts/23/04/ergonomic-decomposition/#\_%D0%BA%D0%B5%D0%B9%D1%81_%D0%BA%D1%8D%D0%BC%D0%BF[посте] с его расшифровкой я рассказываю о проекте Кэмп.
 Проекте, сделанном в срок двумя юниорами, и с отзывом руководителя проекта на их работу: «К бэку у меня вообще претензий нет. Он просто работает».

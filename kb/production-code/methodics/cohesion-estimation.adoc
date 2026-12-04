@@ -11,6 +11,8 @@ weight: 935
 :sectlinks:
 :imagesdir: images
 
+[.book-scan]
 image::cohesion-estimation-1.png[]
 
+[.book-scan]
 image::cohesion-estimation-2.png[]

@@ -1,0 +1,23 @@
+@media (prefers-color-scheme: dark) {
+  svg { background: #2a3036 !important; color: #e3e8ec; }
+  svg > rect:first-of-type { fill: #2a3036 !important; }
+  [fill="#ffffff"], [fill="rgb(255, 255, 255)"] { fill: #384149 !important; }
+  [stroke="#000000"], [stroke="rgb(0, 0, 0)"] { stroke: #b6c3cc !important; }
+  [fill="#000000"], [fill="rgb(0, 0, 0)"] { fill: #b6c3cc !important; }
+  [stroke="#dae8fc"] { stroke: #35587a; }
+  [fill="#dae8fc"] { fill: #35587a; }
+  [stroke="#6c8ebf"] { stroke: #8eb9db; }
+  [stroke="#f8cecc"] { stroke: #744348; }
+  [fill="#f8cecc"] { fill: #744348; }
+  [stroke="#b85450"] { stroke: #e4a4a2; }
+  [stroke="#d5e8d4"] { stroke: #37594c; }
+  [fill="#d5e8d4"] { fill: #37594c; }
+  [stroke="#82b366"] { stroke: #9dc6a8; }
+  [stroke="#e1d5e7"] { stroke: #5e4c69; }
+  [fill="#e1d5e7"] { fill: #5e4c69; }
+  [stroke="#9673a6"] { stroke: #c3a9d1; }
+  foreignObject div, foreignObject span, foreignObject font { color: #e3e8ec !important; }
+  foreignObject [style*="background-color: rgb(255, 255, 255)"] { background-color: #2a3036 !important; }
+  text { fill: #e3e8ec !important; }
+  switch > image { filter: brightness(0) invert(90%); }
+}

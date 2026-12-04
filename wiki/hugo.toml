@@ -70,3 +70,15 @@ target = 'static'
 relfilesuffix = '.adoc'
 source-highlighter = 'rouge'
 rouge-css = 'class'
+
+[[module.mounts]]
+source = 'assets'
+target = 'assets'
+[[module.mounts]]
+source = '../kb/images'
+target = 'assets/diagrams/docs/images'
+files = ['threads-reengineering.png', 'ta-schedule-call-graph.png']
+[[module.mounts]]
+source = '../kb/production-code/models/images'
+target = 'assets/diagrams/docs/production-code/models/images'
+files = ['*.drawio.svg', 'efa8.jpg']

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="{{ .Width }}" height="{{ .Height }}" viewBox="0 0 {{ .Width }} {{ .Height }}">
+  <style>@media (prefers-color-scheme: dark) { image { filter: url(#palette); } }</style>
+  <defs>
+    <filter id="palette" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      {{/* Map the graphs' paper, ink, rose and blue to #2a3036, #e3e8ec, #744348 and #35587a.
+           The affine map also interpolates text edges and antialiased lines. */}}
+      <feColorMatrix result="base" values=".54815 -1.54701 .17664 0 .98693
+                             -.46593 .04957 -.40142 0 1.00601
+                             -.47556 -.64615 .31282 0 1.02065
+                             0 0 0 1 0"/>
+      {{- if eq .MediaType.SubType "png" }}
+      {{/* Yellow and orange both have less blue than red. Isolate the yellow
+           component to keep pale yellow distinct from the green nodes. */}}
+      <feColorMatrix in="SourceGraphic" result="warm" values="1 0 -1 0 0   1 0 -1 0 0   1 0 -1 0 0   0 0 0 1 0"/>
+      <feColorMatrix in="SourceGraphic" result="yellow" values="-1 2 -1 0 0   -1 2 -1 0 0   -1 2 -1 0 0   0 0 0 1 0"/>
+      <feBlend in="warm" in2="yellow" mode="darken"/>
+      <feColorMatrix values="1.1 0 0 0 0   0 .11 0 0 0   0 0 .15 0 0   0 0 0 1 0"/>
+      <feComposite in2="base" operator="arithmetic" k2="1" k3="1"/>
+      {{- end }}
+    </filter>
+  </defs>
+  <image width="{{ .Width }}" height="{{ .Height }}" xlink:href="data:{{ .MediaType.Type }};base64,{{ .Content | base64Encode }}"/>
+</svg>

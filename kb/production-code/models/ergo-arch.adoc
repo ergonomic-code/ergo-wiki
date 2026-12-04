@@ -313,9 +313,11 @@ https://github.com/ergonomic-code/Trainer-Advisor/blob/8f098ffccb27252f4c35f973c
 [cols="50%,50%"]
 |===
 a|
-+++<div style="text-align:center"><a href="images/ergo-arch-model-simple-operation.drawio.svg"><img src="images/ergo-arch-model-simple-operation.drawio.svg" alt="Simple" style="max-width:100%;height:auto;display:block;margin:0 auto;"></a></div>+++
+[.adaptive-diagram.text-center]
+image::ergo-arch-model-simple-operation.drawio.svg[Простая CRUD-операция,link={imagesdir}/ergo-arch-model-simple-operation.drawio.svg]
 a|
-+++<div style="text-align:center"><a href="images/ergo-arch-model-complex-operation.drawio.svg"><img src="images/ergo-arch-model-complex-operation.drawio.svg" alt="Complex" style="max-width:100%;height:auto;display:block;margin:0 auto;"></a></div>+++
+[.adaptive-diagram.text-center]
+image::ergo-arch-model-complex-operation.drawio.svg[Сложная операция,link={imagesdir}/ergo-arch-model-complex-operation.drawio.svg]
 |===
 
 Здесь на левой диаграмме представлена простая CRUD-операция, которая просто передаёт данные в какой-то простой ресурс, например в таблицу БД.

@@ -22,3 +22,13 @@
     z-index: 3;
   }
 }
+
+.markdown .adaptive-diagram img {
+  color-scheme: light dark;
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  .markdown .book-scan img {
+    filter: sepia(12%) brightness(84%);
+  }
+}

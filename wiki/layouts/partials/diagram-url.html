@@ -1,0 +1,10 @@
+{{- $source := . -}}
+{{- $target := printf "%s/%s.svg" (path.Dir $source.Name) (path.BaseName $source.Name) -}}
+{{- $svg := "" -}}
+{{- if eq (path.Ext $source.Name) ".svg" -}}
+  {{- $style := (resources.Get "illustrations/architecture.css").Content -}}
+  {{- $svg = replace $source.Content "</svg>" (printf "<style>%s</style></svg>" $style) 1 -}}
+{{- else -}}
+  {{- $svg = partial "raster-diagram.svg" $source -}}
+{{- end -}}
+{{- (resources.FromString $target $svg).RelPermalink -}}
