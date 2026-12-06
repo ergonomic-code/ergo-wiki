@@ -15,7 +15,7 @@ Workflow публикации находится в `.github/workflows/`.
 
 ## Разработка
 
-Нужны Hugo extended 0.167.0 (версия CI), Ruby, Asciidoctor и Rouge.
+Нужны Hugo extended той же версии, что указана в `HUGO_VERSION` в [workflow CI](.github/workflows/hugo.yaml), Ruby, Asciidoctor и Rouge.
 
 ```bash
 hugo server --source wiki --disableFastRender --renderToMemory
