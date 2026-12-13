@@ -19,8 +19,8 @@
 
 ```bash
 git submodule update --init --recursive
-hugo server --source wiki --disableFastRender --renderToMemory
-hugo --source wiki --minify
+RUBYLIB="$PWD/kb/additions/ergo-api/lexer" hugo server --source wiki --disableFastRender --renderToMemory
+RUBYLIB="$PWD/kb/additions/ergo-api/lexer" hugo --source wiki --minify
 python3 wiki/scripts/check_wiki.py wiki/public
 python3 -m pytest wiki/scripts/test_term_shortcode.py
 ```

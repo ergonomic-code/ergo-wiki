@@ -1,0 +1,45 @@
+---
+title: Подключение лексера ErgoApi
+type: docs
+bookHidden: true
+---
+
+:source-highlighter: rouge
+:toc:
+
+Сохраните link:ergo-api-lexer.rb.txt[исходник лексера] как `lexer/ergo-api-lexer.rb` в своём проекте и установите Rouge командой `gem install rouge`.
+Команды ниже запускайте из каталога проекта, в котором находится `lexer/`.
+
+== Rouge в Ruby
+
+Загрузите файл лексера и передайте `ergo-api` как имя языка.
+Например, эта команда печатает HTML для кода из `api.txt`.
+
+[source,bash]
+----
+ruby -r ./lexer/ergo-api-lexer.rb -e 'puts Rouge.highlight(STDIN.read, "ergo-api", "html")' < api.txt
+----
+
+== Asciidoctor
+
+Установите Asciidoctor командой `gem install asciidoctor`.
+В начале `article.adoc` задайте `:source-highlighter: rouge` и пометьте примеры как `[source,ergo-api]`.
+Передайте лексер через `-r`.
+
+[source,bash]
+----
+asciidoctor -r ./lexer/ergo-api-lexer.rb article.adoc
+----
+
+== Hugo
+
+Используйте те же атрибут и разметку блоков AsciiDoc.
+Добавьте `ergo-api-lexer` в `markup.asciidocExt.extensions` в `hugo.toml`.
+Добавьте `^asciidoctor$` в `security.exec.allow` и `^RUBYLIB$` в `security.exec.osEnv`, сохранив остальные разрешения проекта.
+Передайте каталог лексера в `RUBYLIB` при сборке и запуске сервера.
+
+[source,bash]
+----
+RUBYLIB="$PWD/lexer" hugo
+RUBYLIB="$PWD/lexer" hugo server
+----

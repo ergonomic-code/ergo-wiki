@@ -18,7 +18,7 @@ Workflow публикации находится в `.github/workflows/`.
 Нужны Hugo extended той же версии, что указана в `HUGO_VERSION` в [workflow CI](.github/workflows/hugo.yaml), Ruby, Asciidoctor и Rouge.
 
 ```bash
-hugo server --source wiki --disableFastRender --renderToMemory
+RUBYLIB="$PWD/kb/additions/ergo-api/lexer" hugo server --source wiki --disableFastRender --renderToMemory
 ```
 
 После изменения статьи или изображения браузер обновляется автоматически.
@@ -26,8 +26,16 @@ hugo server --source wiki --disableFastRender --renderToMemory
 
 ## Проверка и публикация
 
+Тесты CLI-валидатора и лексера Rouge используют общие примеры из статьи об ErgoApi и проверяют варианты синтаксиса.
+Для валидатора проверяются код возврата и диагностика, для лексера — классы токенов подсветки и сохранение исходного текста.
+Для запуска нужны Python 3.10 или новее, pytest, Ruby и гем rouge.
+
 ```bash
-hugo --source wiki --minify
+python3 -m pytest wiki/scripts/test_ergo_api.py
+```
+
+```bash
+RUBYLIB="$PWD/kb/additions/ergo-api/lexer" hugo --source wiki --minify
 python3 wiki/scripts/check_wiki.py wiki/public
 ```
 

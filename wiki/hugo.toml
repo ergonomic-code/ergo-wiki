@@ -12,10 +12,12 @@ enableGitInfo = true
 [security]
   [security.exec]
     allow = ['^dart-sass-embedded$', '^dart-sass$', '^sass$', '^go$', '^npx$', '^postcss$', 'asciidoctor', 'git']
+    osEnv = ['(?i)^((HTTPS?|NO)_PROXY|PATH(EXT)?|APPDATA|TE?MP|TERM|GO\w+|(XDG_CONFIG_)?HOME|USERPROFILE|SSH_AUTH_SOCK|DISPLAY|LANG|SYSTEMDRIVE|PROGRAMDATA)$', '^RUBYLIB$']
 
 [markup]
   [markup.asciidocExt]
     backend = 'html5'
+    extensions = ['ergo-api-lexer']
 
 [menu]
 [[menu.after]]
@@ -43,7 +45,7 @@ enableGitInfo = true
 [[module.mounts]]
 source = '../kb'
 target = 'content/docs'
-files = ['! **/images/**']
+files = ['! **/images/**', '! **/__pycache__/**', '! additions/ergo-api/lexer/ergo-api-lexer.rb']
 [[module.mounts]]
 source = 'content'
 target = 'content'
@@ -65,6 +67,9 @@ target = 'static/docs/production-code/methodics/images'
 [[module.mounts]]
 source = 'static'
 target = 'static'
+[[module.mounts]]
+source = '../kb/additions/ergo-api/lexer/ergo-api-lexer.rb'
+target = 'static/docs/additions/ergo-api/lexer/ergo-api-lexer.rb.txt'
 
 [markup.asciidocExt.attributes]
 relfilesuffix = '.adoc'
