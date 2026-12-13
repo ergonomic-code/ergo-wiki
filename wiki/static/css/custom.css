@@ -48,9 +48,14 @@ h6 > a.anchor::before {
   border-inline-start: .5rem solid var(--gray-200)
 }
 
+.listingblock.wrap pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Иконки примечаний и варнингов */
 table{border-collapse:collapse;border-spacing:0}
-.admonitionblock>table{border-collapse:separate;border:0;background:none;width:100%}
+.admonitionblock>table{border-collapse:separate;border:0;background:none;width:100%;table-layout:fixed}
 .admonitionblock>table td.icon{
   text-align:center;
   width:80px;

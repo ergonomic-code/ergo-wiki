@@ -12,10 +12,12 @@ enableGitInfo = true
 [security]
   [security.exec]
     allow = ['^go$', '^npx$', '^postcss$', 'asciidoctor', 'git']
+    osEnv = ['(?i)^((HTTPS?|NO)_PROXY|PATH(EXT)?|APPDATA|TE?MP|TERM|GO\w+|(XDG_CONFIG_)?HOME|USERPROFILE|SSH_AUTH_SOCK|DISPLAY|LANG|SYSTEMDRIVE|PROGRAMDATA)$', '^RUBYLIB$']
 
 [markup]
   [markup.asciidocExt]
     backend = 'html5'
+    extensions = ['ergo-api-lexer']
 
 [menu]
 [[menu.after]]
@@ -38,7 +40,11 @@ enableGitInfo = true
 [[module.mounts]]
 source = '../kb'
 target = 'content/docs'
-files = ['! **/images/**']
+files = [
+  '! **/images/**',
+  '! **/__pycache__/**',
+  '! additions/ergo-api/tools/tests/**'
+]
 [[module.mounts]]
 source = 'content'
 target = 'content'

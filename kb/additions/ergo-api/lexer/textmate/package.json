@@ -1,0 +1,1 @@
+{"name":"ergo-api","version":"0.0.1","engines":{"vscode":"^1.70.0"},"contributes":{"languages":[{"id":"ergo-api","aliases":["ErgoApi","ergo-api"],"extensions":[".ergo-api",".ergoapi",".ergo"]}],"grammars":[{"language":"ergo-api","scopeName":"source.ergo-api","path":"./ergo-api.tmLanguage.json"}]}}

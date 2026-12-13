@@ -1,0 +1,111 @@
+(* Синтаксис описан через лексемы, лексика — через символы.
+   В каждой позиции читается самая длинная лексема, допустимая текущей продукцией.
+   Пробелы, табуляции и комментарии между лексемами пропускаются.
+   Пустые строки и строки только с пробелами, табуляцией или комментарием пропускаются.
+   Перевод строки после последней лексемы строки сохраняется. *)
+
+(* Синтаксические продукции *)
+
+api-block      = declaration, { declaration } ;
+declaration    = endpoint | model | "API", horizontal-separator, rules ;
+(* В query-параметре пробелы и табуляции вокруг "=" запрещены в обеих формах записи.
+   В сигнатуре это ограничение действует также вокруг "?" и "&". *)
+endpoint       = "Endpoint", horizontal-separator, http-method, horizontal-separator, target,
+                 ( "?", query-pair, { "&", query-pair }, line-end | line-end, { query-line } ),
+                 [ request ], response, [ "Endpoint", horizontal-separator, rules ] ;
+query-line     = query-pair, line-end ;
+query-pair     = name, "=", ( "{", type, "}" | query-literal ) ;
+request        = ">", line-end, ( headers, [ body ] | body ) ;
+response       = "<", line-end, [ headers ], response-item, { response-item } ;
+(* Заголовки до первого статуса общие для всех вариантов ответа.
+   Имена заголовков варианта не должны совпадать с общими без учёта регистра. *)
+response-item  = status-list, ( separator, response-body |
+                 line-end, headers, "Body:", line-end, response-body ) ;
+response-body  = ( type | "none" ), line-end ;
+headers        = "Headers:", line-end, header, { header } ;
+header         = header-prefix,
+                 ( header-literal | backtick-header-literal | "{", type, "}" ), line-end ;
+body           = "Body:", line-end,
+                 ( request-value, line-end | multipart ) ;
+request-value  = type | json-scalar | "none" ;
+multipart      = "multipart/form-data", line-end, part, { part } ;
+part           = name, ":", ( type | json-scalar ), line-end ;
+
+model          = "Model", horizontal-separator, model-name, "=", layout, type, line-end, [ "Model", horizontal-separator, rules ] ;
+rules          = "Rules:", line-end, rule, { rule } ;
+rule           = rule-marker, rule-text, line-end, { rule-continuation, line-end } ;
+rule-continuation = rule-text - ? строка, начинающая новое правило или объявление ? ;
+
+type           = ( simple-type | reference | collection | inline-enum | sum | object ), [ "?" ] ;
+simple-type    = primitive, [ ":", name ] ;
+primitive      = "String" | "Number" | "Boolean" | "Binary" | "Object" ;
+model-name     = name - ( primitive | "Enum" | "true" | "false" | "null" | "none" ) ;
+reference      = model-name ;
+collection     = "[", type, "]" ;
+(* Значения одного перечисления и имена вариантов одной суммы уникальны. *)
+inline-enum    = "Enum", "<", layout,
+                 name, { layout, "|", layout, name }, layout, ">" ;
+sum            = "<", layout, name, layout, "|", layout, name,
+                 { layout, "|", layout, name }, layout, ">" ;
+(* Имена полей одного объекта уникальны после декодирования JSON-строк. *)
+object         = "{", layout,
+                 [ field-decl, { layout, ",", layout, field-decl },
+                   [ layout, "," ], layout ], "}" ;
+field-decl     = quoted-name, [ "?" ], ":", type ;
+
+http-method    = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" |
+                 "HEAD" | "OPTIONS" | "TRACE" | "QUERY" ;
+status-list    = status-code, { ",", status-code } ;
+path-placeholder = ( "{", name, "=", ( simple-type | inline-enum | reference ), "}" ) - ? текст, содержащий CR или LF ? ;
+
+separator      = ? один или несколько пробелов, табуляций или переводов строки ? ;
+line-end       = newline, layout | end-of-input ;
+layout         = { newline } ;
+
+(* Лексические продукции *)
+
+header-prefix  = name, ":" ;
+name           = name-start, { name-char } ;
+name-start     = letter | "_" ;
+name-char      = name-start | digit | "-" | "." ;
+status-code    = ( "1" | "2" | "3" | "4" | "5" ), digit, digit ;
+(* Маркер правила начинается в первой колонке строки. Номера могут повторяться и идти с пропусками. *)
+rule-marker    = ( "-" | rule-number, ( "." | ")" ) ), space ;
+rule-number    = ? от одной до девяти цифр ASCII ? ;
+
+quoted-name    = ? строка в синтаксисе JSON ? - '""' ;
+json-scalar    = ? строка или число в синтаксисе JSON, true, false или null ? ;
+
+(* Значение header-literal соответствует field-value из RFC 9110, § 5.5:
+   https://www.rfc-editor.org/rfc/rfc9110.html#section-5.5 *)
+(* В header-literal незакрытая двойная кавычка охватывает остаток строки.
+   Внутри двойных кавычек // входит в текст, а обратная косая черта экранирует следующий символ. *)
+header-literal = ? непустое значение до комментария или конца строки, не начинающееся с { или бэктика ? ;
+(* После снятия бэктиков и экранирования значение соответствует field-value
+   из RFC 9110, § 5.5; пустое значение допускается. *)
+backtick-header-literal = "`", { backtick-character | backtick-escape }, "`" ;
+backtick-character = ? любой символ, кроме бэктика, обратной косой черты, CR и LF ? ;
+backtick-escape = "\", ( "\" | "`" ) ;
+
+target         = path | http-origin, [ path ] ;
+path           = "/", [ path-segment ], { "/", [ path-segment ] } ;
+path-segment   = path-literal | path-placeholder ;
+http-origin    = ? схема http или https без учёта регистра, :// и непустая authority без пробельных символов, /, вопросительного знака, двойной кавычки, #, { и } ? ;
+path-literal   = ? непустой сегмент без пробельных символов, /, вопросительного знака, двойной кавычки, { и } ? ;
+
+(* RFC 3986, § 3.4: https://www.rfc-editor.org/rfc/rfc3986.html#section-3.4
+   Символ & разделяет параметры ErgoApi; внутри значения он кодируется как %26. *)
+query-literal  = query-unit, { query-unit } ;
+query-unit     = ( ? pchar по RFC 3986, § 3.3 ? - "&" ) | "/" | "?" ;
+
+rule-text      = ? непустой текст до конца строки, включая // и кавычки ? ;
+comment        = ? "//" в начале строки или непосредственно после пробела или табуляции вне литерала ?, { line-character } ;
+line-character = ? любой символ, кроме CR и LF ? ;
+horizontal-separator = horizontal-space, { horizontal-space } ;
+horizontal-space = space | tab ;
+space          = " " ;
+tab            = "\t" ;
+newline        = "\r\n" | "\n" ;
+end-of-input   = ? конец входного текста ? ;
+digit          = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
+letter         = ? латинская буква от A до Z или от a до z ? ;
