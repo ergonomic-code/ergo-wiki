@@ -59,3 +59,6 @@ image::ta-schedule-call-graph.png[Граф вызовов операции пл�
 
 * xref:../production-code/models/effects-diagram.adoc[Диаграмма эффектов]
 * xref:../production-code/models/ergo-arch.adoc[Эргономичная архитектура]
+* xref:../production-code/models/immutable-relationd-data-model.adoc[Модель неизменяемых реляционных данных (Черновик)]
+* https://azhidkov.pro/posts/23/04/ergonomic-decomposition/[Рациональный подход к декомпозиции систем на модули или микросервисы]
+* https://azhidkov.pro/posts/24/01/trainer-advisor-modeling/[Проектирование модели данных клинического мышления в Trainer Advisor]

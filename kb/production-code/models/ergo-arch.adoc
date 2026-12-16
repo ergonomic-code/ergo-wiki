@@ -737,3 +737,10 @@ https://azhidkov.pro/posts/25/01/you-dont-need-ca-and-dip-probably/#_%D0%BF%D1%8
 *** spring
 **** data - функции расширения для классов из модуля Spring Data
 *** uuid - самописанная реализация UUIDv7
+
+== См. также
+
+* xref:immutable-relationd-data-model.adoc[Модель неизменяемых реляционных данных (Черновик)]
+* xref:../ergo-code-imperatives.adoc[Императивы эргономичного кода]
+* https://azhidkov.pro/posts/24/03/trainer-advisor-arch-and-stack/[Trainer Advisor - архитектура и стек]
+* https://azhidkov.pro/posts/24/01/trainer-advisor-modeling/[Проектирование модели данных клинического мышления в Trainer Advisor]

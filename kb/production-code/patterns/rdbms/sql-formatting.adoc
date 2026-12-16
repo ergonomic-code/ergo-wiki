@@ -36,3 +36,7 @@ WHERE (ex.title LIKE '%' || :title || '%' OR :title IS NULL)
     AND (ex.contradictions LIKE '%' || :contradiction || '%' OR :contradiction IS NULL)
 LIMIT :pageSize OFFSET :offset
 ----
+
+== См. также
+
+* https://azhidkov.pro/posts/25/06/sql-conveyor/[Учимся читать SQL SELECT]

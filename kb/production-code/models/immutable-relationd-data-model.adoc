@@ -224,3 +224,11 @@ fun updatePost(postId: Long, newTitle: String) {
 В качестве первого приближения можно взять 20 сущностей в отношении размером до 256 байт каждая.
 
 В-третих, надо убедить, что слабые сущности вступают только в отношения 1-1 и 1-F, но не 1-N.
+
+== См. также
+
+* xref:ergo-arch.adoc[Эргономичная архитектура]
+* xref:../patterns/sdj/_index.adoc[Spring Data JDBC]
+* https://azhidkov.pro/posts/22/04/220401-aggregates/[Агрегаты]
+* https://azhidkov.pro/posts/23/11/immutable-relation-data-model-v2/[Нотация описания неизменяемой модели данных]
+* https://azhidkov.pro/posts/24/01/trainer-advisor-modeling/[Проектирование модели данных клинического мышления в Trainer Advisor]
