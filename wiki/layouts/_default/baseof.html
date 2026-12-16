@@ -7,7 +7,7 @@
 <html lang="{{ default .Site.Language.Lang .Site.Language.Locale  }}" dir="{{ default "ltr" .Site.Language.Direction }}">
 <head>
   {{ partial "docs/html-head" . }}
-  {{ partial "docs/inject/head" . }}
+  {{ partial "docs/inject/head" $ }}
 </head>
 <body dir="{{ default "ltr" .Site.Language.Direction }}">
   <input type="checkbox" class="hidden toggle" id="menu-control" />

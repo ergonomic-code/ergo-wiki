@@ -11,6 +11,9 @@ window.goatcounter = {
       + '/404'
       + location.pathname
       + location.search;
+    {{- else if .IsHome }}
+    // У главной и /docs/about-ea/ общий canonical, а переходы считаем с каждой страницы.
+    return location.host + '/';
     {{- else }}
     return location.host + path;
     {{- end }}
@@ -24,3 +27,4 @@ window.goatcounter = {
 </script>
 <script data-goatcounter="https://azhidkov.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
+<script defer src="{{ "js/goatcounter-links.js" | relURL }}" data-site="ergowiki.azhidkov.pro"></script>

@@ -2,6 +2,13 @@ body {
   font-family: Roboto, sans-serif;
 }
 
+@media (max-width: 360px) {
+  .book-page > h1 {
+    font-size: 1.75rem;
+    overflow-wrap: anywhere;
+  }
+}
+
 /* Якорь со ссылкой слева от заголовков */
 #content h1 > a.anchor::before,
 h2 > a.anchor::before,
@@ -60,6 +67,7 @@ table{border-collapse:collapse;border-spacing:0}
   border: 0px;
 }
 .admonitionblock>table td.content>:last-child>:last-child{margin-bottom:0}
+.admonitionblock>table td.content code{overflow-wrap:anywhere}
 .admonitionblock td.icon [class^="fa icon-"]{font-size:2.5em;text-shadow:1px 1px 2px rgba(0,0,0,.5);cursor:default}
 .admonitionblock td.icon .icon-note::before{
   content:"\f05a";

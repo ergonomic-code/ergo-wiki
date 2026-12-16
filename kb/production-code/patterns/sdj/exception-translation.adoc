@@ -12,12 +12,14 @@ weight: 500
 
 [WARNING]
 ====
-В Spring Data JDBC 4 DbActionExecutionException https://github.com/spring-projects/spring-data-relational/pull/1956[удалили] и маппинг более не актуален.
+В Spring Data JDBC 4 при сохранении агрегата https://github.com/spring-projects/spring-data-relational/pull/1956[перестали заворачивать исключения] в `DbActionExecutionException`.
+Сам класс в 4.0.3 остался, но для https://azhidkov.pro/posts/26/10/migrating-to-sb-4-p4/#duplicate-key[обработки нарушения ограничения уникальности] достаточно ловить `DuplicateKeyException`.
+Описанный ниже транслятор для этого больше не нужен.
 ====
 
 По непонятным причинам и вопреки https://docs.spring.io/spring-framework/reference/data-access/dao.html#dao-exceptions[Spring-овой консистентной иерархии исключений], в случае ошибки SDJ выбрасывает кастомный DbActionExecutionException вместо DataAccessException.
 
-На исправленией этой проблемы есть две древних задачи в GitHub Issues проекта:
+На исправление этой проблемы есть две древних задачи в GitHub Issues проекта:
 
 * https://github.com/spring-projects/spring-data-relational/issues/831[save() method is raising a DbActionExecutionException on unique key violation]
 * https://github.com/spring-projects/spring-data-relational/issues/1086[Spring Data JDBC throws DbActionExecutionException, which is the correct exception handling?]
